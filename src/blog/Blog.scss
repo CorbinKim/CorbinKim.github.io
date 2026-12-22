@@ -168,6 +168,14 @@ $article-pad: 24px; // side padding of .mt-article (narrow screens)
     text-align: left;
   }
 
+  // Display equations as plain MathML (the article in a post page's
+  // <noscript>, tools/site-feeds.js): wide ones scroll on their own too.
+  math[display="block"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
   // Inline math sits flush with body text — no extra box.
   .katex {
     font-size: 1.05em;

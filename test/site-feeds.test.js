@@ -5,7 +5,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  articleNoscript,
   cleanRedirects,
+  clip,
+  description,
+  homeNoscript,
+  shellDescription,
+  withNoscript,
   plainText,
   postAssets,
   postPage,
@@ -402,4 +408,135 @@ test("postPage: preload hints for the body chunk and stylesheet", () => {
   assert.deepEqual(preloadTags(['/a".js']), [
     '<link rel="modulepreload" crossorigin href="/a&quot;.js" />'
   ]);
+});
+
+const DT_BODY =
+  "- Authors: Gürses et al.\n- Venue: IEEE Communications Magazine, 2025\n\n# Introduction\n\n## Background and motivation\n\nAutonomous vehicle networks (AVN) must adapt.\nSecond line.\n\n| a | b |\n| - | - |\n| c | d |\n";
+
+test("plainText: blocks, list items and table cells are separate words", () => {
+  assert.equal(
+    plainText(DT_BODY),
+    "Authors: Gürses et al. Venue: IEEE Communications Magazine, 2025 Introduction Background and motivation Autonomous vehicle networks (AVN) must adapt. Second line. a b c d"
+  );
+  assert.equal(plainText("a  \nb"), "a b"); // hard line break
+  assert.equal(plainText("**bold**text and `code`"), "boldtext and code");
+});
+
+test("description: excerpt, else the prose (no metadata list, headings, tables)", () => {
+  assert.equal(description({excerpt: "Given", body: DT_BODY}), "Given");
+  assert.equal(
+    description({excerpt: "", body: DT_BODY}),
+    "Autonomous vehicle networks (AVN) must adapt. Second line."
+  );
+  // no paragraph at all: falls back to all the text
+  assert.equal(
+    description({excerpt: "", body: "# Only\n\n- a\n- b"}),
+    "Only a b"
+  );
+});
+
+test("clip: word boundary, ellipsis, never longer than max", () => {
+  const long = "word ".repeat(80).trim();
+  const out = clip(long, 200);
+  assert.ok(out.length <= 200, out.length);
+  assert.match(out, /word\u2026$/);
+  assert.equal(clip("short", 200), "short");
+  assert.equal(clip("x".repeat(300), 10), "xxxxxxxxx\u2026");
+});
+
+test("withNoscript replaces the shell's <noscript>, or adds one", () => {
+  const shell =
+    '<html><head></head><body>\n<noscript>You need to enable JavaScript to run this app.</noscript>\n<div id="root"></div></body></html>';
+  const out = withNoscript(shell, "<p>Hi $& $1</p>");
+  assert.equal(
+    out,
+    '<html><head></head><body>\n<noscript><p>Hi $& $1</p></noscript>\n<div id="root"></div></body></html>'
+  );
+  assert.match(
+    withNoscript("<body class=x><div></div></body>", "<p>A</p>"),
+    /^<body class=x>\n {4}<noscript><p>A<\/p><\/noscript><div>/
+  );
+  // a "</noscript" in the content (e.g. in an alt attribute) cannot end it early
+  const evil = withNoscript(
+    shell,
+    '<img alt="</noscript><script>x()</script>">'
+  );
+  assert.equal((evil.match(/<\/noscript/gi) || []).length, 1);
+});
+
+test("articleNoscript: the post rendered (math as MathML, tables in a scroll box)", () => {
+  const post = {
+    slug: "p",
+    ext: ".md",
+    title: "T <x>",
+    date: "2026-11-24",
+    excerpt: "",
+    tags: ["A & B"],
+    cover: "/img/blog/p/c.png",
+    body: "Text $x^2$\n\n$$\ny=1\n$$\n\n| a |\n| - |\n| 1 |\n\n<script>alert(1)</script>"
+  };
+  const html = articleNoscript(post, {siteName: "Corbin Kim"});
+  assert.match(html, /<h1>T &lt;x&gt;<\/h1>/);
+  assert.match(html, /November 24, 2026/);
+  assert.match(
+    html,
+    /<span class="mt-badge mt-badge--neutral">A &amp; B<\/span>/
+  );
+  assert.match(html, /<img src="\/img\/blog\/p\/c.png" alt="" \/>/);
+  assert.match(html, /<math[^>]*>[\s\S]*<\/math>/);
+  assert.match(html, /<math[^>]*display="block"/);
+  assert.match(html, /<div class="mt-table-scroll" tabindex="0"><table>/);
+  assert.doesNotMatch(html, /<script/);
+  // hand-written .mdx: excerpt only
+  const mdx = articleNoscript(
+    {...post, ext: ".mdx", excerpt: "Just <this>", body: "<X />"},
+    {siteName: "Corbin Kim"}
+  );
+  assert.match(
+    mdx,
+    /<div class="mt-article-body"><p>Just &lt;this&gt;<\/p><\/div>/
+  );
+});
+
+test("postPage: the shell's <noscript> becomes the article", () => {
+  const post = readPosts(fixture())[0];
+  const shell = SHELL.replace(
+    "<body>",
+    "<body><noscript>You need to enable JavaScript to run this app.</noscript>"
+  );
+  const html = postPage(shell, post, SITE);
+  assert.doesNotMatch(html, /You need to enable JavaScript/);
+  assert.equal((html.match(/<noscript>/g) || []).length, 1);
+  assert.match(
+    html,
+    /<noscript>[\s\S]*<article class="mt-article">[\s\S]*Body with[\s\S]*<\/noscript>/
+  );
+});
+
+test("homeNoscript: intro and every post with its link, date and description", () => {
+  const posts = readPosts(fixture());
+  const html = homeNoscript(posts, {
+    siteName: "Corbin Kim",
+    intro: "Hello &amp; welcome"
+  });
+  assert.match(html, /<h1 class="mt-h2">Corbin Kim<\/h1>/);
+  assert.match(html, /<p class="mt-sub">Hello &amp; welcome<\/p>/);
+  assert.deepEqual(
+    [...html.matchAll(/href="(\/blog\/[^"]+)"/g)].map(m => m[1]),
+    ["/blog/newer/", "/blog/hand/", "/blog/older/"]
+  );
+  assert.match(html, /Oct 2026/);
+  assert.match(html, /<p class="mt-writing-excerpt">Short &amp; sweet<\/p>/);
+  assert.match(html, /No excerpt here, so the first words/);
+  assert.match(html, /href="\/feed.xml"/);
+});
+
+test("shellDescription reads index.html's description", () => {
+  assert.equal(
+    shellDescription(
+      '<meta\n      name="description"\n      content="A &amp; B <c>"\n    />'
+    ),
+    "A &amp; B &lt;c>"
+  );
+  assert.equal(shellDescription("<head></head>"), "");
 });
