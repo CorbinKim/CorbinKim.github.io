@@ -15,6 +15,7 @@ import {
   wrapRawEnvironments
 } from "./plugins/math-env.js";
 import rehypeSafeUrls from "./plugins/rehype-safe-urls.js";
+import rehypeTableScroll from "./plugins/rehype-table-scroll.js";
 import {site} from "./src/data/site.js";
 import {adminCspMeta, adminPolicy} from "./tools/admin-csp.js";
 import {siteFeeds} from "./tools/site-feeds.js";
@@ -93,7 +94,8 @@ export default defineConfig({
         rehypePlugins: [
           rehypeSafeUrls,
           [rehypeKatex, katexOptions],
-          rehypeFigure
+          rehypeFigure,
+          rehypeTableScroll
         ]
       })
     },
