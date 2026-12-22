@@ -484,6 +484,7 @@ body {
 }
 .mt-card-img {
   width: 100%;
+  height: auto; // the width/height attributes only reserve the ratio
   aspect-ratio: 16 / 9;
   object-fit: contain;
   border-radius: $radius-tile;
