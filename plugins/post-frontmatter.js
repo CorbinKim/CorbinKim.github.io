@@ -11,16 +11,20 @@
 //
 // The module also exports `coverImage`: the cover's size and WebP copies
 // ({width, height, srcSet}, see tools/blog-images.js) when `images` is given
-// and the cover is a blog picture, else null.
+// and the cover is a blog picture, else null; and `hasMath`: whether the post
+// has any $...$ / $$...$$ / \begin{equation} math, so KaTeX's stylesheet is
+// only loaded for posts that need it.
 //
 // The module gets a virtual id ending in ".js" so the Markdown/MDX plugins
 // (which strip queries and look at the extension) never compile it as a post.
 import fs from "node:fs";
 import remarkFrontmatter from "remark-frontmatter";
+import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import {unified} from "unified";
 import {parse as parseYaml} from "yaml";
 import {srcSet} from "../tools/blog-images.js";
+import {wrapRawEnvironments} from "./math-env.js";
 
 const QUERY = "?frontmatter";
 const PREFIX = "\0post-frontmatter:";
@@ -35,6 +39,22 @@ export function readFrontmatter(source) {
   return node ? parseYaml(node.value) : undefined;
 }
 
+const mathParser = unified()
+  .use(remarkParse)
+  .use(remarkFrontmatter)
+  .use(remarkMath);
+
+/** Does the post's text contain math (what rehype-katex will render)? Parsed
+ *  the way the site parses it: raw \begin{equation} blocks wrapped first. */
+export function hasMath(source) {
+  const tree = mathParser.parse(wrapRawEnvironments(String(source ?? "")));
+  const walk = node =>
+    node.type === "math" ||
+    node.type === "inlineMath" ||
+    (node.children || []).some(walk);
+  return walk(tree);
+}
+
 /** Source of the virtual module for a post's text. */
 export async function frontmatterModule(source, {images} = {}) {
   const data = readFrontmatter(source);
@@ -47,7 +67,8 @@ export async function frontmatterModule(source, {images} = {}) {
     : null;
   return (
     `export default ${JSON.stringify(data ?? null)};\n` +
-    `export const coverImage = ${JSON.stringify(coverImage)};\n`
+    `export const coverImage = ${JSON.stringify(coverImage)};\n` +
+    `export const hasMath = ${hasMath(source)};\n`
   );
 }
 

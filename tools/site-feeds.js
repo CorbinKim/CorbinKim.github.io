@@ -25,6 +25,7 @@ import remarkRehype from "remark-rehype";
 import {toString} from "mdast-util-to-string";
 import {unified} from "unified";
 import rehypeFigure from "../plugins/rehype-figure.js";
+import {hasMath} from "../plugins/post-frontmatter.js";
 import {ARTICLE_SIZES} from "../plugins/rehype-picture.js";
 import rehypeSafeUrls from "../plugins/rehype-safe-urls.js";
 import rehypeTableScroll from "../plugins/rehype-table-scroll.js";
@@ -691,7 +692,11 @@ export function siteFeeds(options) {
             siteUrl,
             siteName,
             defaultImage,
-            preload: [...(bodyFiles.get(post.slug) || []), ...bodyCss],
+            // KaTeX's stylesheet only where the app will load it
+            preload: [
+              ...(bodyFiles.get(post.slug) || []),
+              ...(hasMath(post.body) ? bodyCss : [])
+            ],
             cover: info && {
               width: info.width,
               height: info.height,

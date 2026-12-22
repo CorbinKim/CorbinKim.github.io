@@ -12,7 +12,12 @@ import {evaluate} from "@mdx-js/mdx";
 import runtime from "react/jsx-runtime.js";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
-import postFrontmatter, {readFrontmatter} from "../plugins/post-frontmatter.js";
+import postFrontmatter, {
+  frontmatterModule,
+  hasMath,
+  readFrontmatter
+} from "../plugins/post-frontmatter.js";
+import {readPosts, renderArticleBody} from "../tools/site-feeds.js";
 
 const POSTS = fileURLToPath(new URL("../src/blog/posts/", import.meta.url));
 
@@ -65,4 +70,47 @@ test("the plugin only answers ?frontmatter imports, with a virtual .js id", asyn
   const id = await plugin.resolveId.call(ctx, "./posts/a.md?frontmatter", "/x");
   assert.match(id, /^\0post-frontmatter:\/abs\/posts\/a\.md\.frontmatter\.js$/);
   assert.equal(plugin.load.call({}, "/abs/posts/a.md"), null);
+});
+
+test("hasMath: inline, display and raw LaTeX environments; not prices or code", () => {
+  for (const text of [
+    "Energy $E = mc^2$ here.",
+    "$$\n\\sum_i x_i\n$$",
+    "\\begin{equation}\n  a = b \\label{eq:x}\n\\end{equation}",
+    "- item with $x$",
+    "| a | $b$ |\n|---|---|\n| 1 | 2 |"
+  ]) {
+    assert.equal(hasMath(text), true, text);
+  }
+  for (const text of [
+    "No math here.",
+    "Costs \\$5 and \\$10.",
+    "Code: `$x$` and\n\n```\n$$ y $$\n```",
+    '---\ntitle: "$x$ in the title only"\n---\n\nBody',
+    ""
+  ]) {
+    assert.equal(hasMath(text), false, text);
+  }
+});
+
+test("hasMath agrees with the rendered article for every post in src/blog/posts", () => {
+  let checked = 0;
+  for (const post of readPosts(POSTS)) {
+    if (post.ext === ".mdx") continue; // .mdx bodies are not rendered by site-feeds
+    const rendered = /<math[\s>]/.test(renderArticleBody(post.body));
+    assert.equal(hasMath(post.body), rendered, post.slug);
+    checked++;
+  }
+  assert.ok(checked > 0);
+});
+
+test("the front matter module exports hasMath", async () => {
+  assert.match(
+    await frontmatterModule('---\ntitle: "T"\n---\n\n$x$\n'),
+    /^export const hasMath = true;$/m
+  );
+  assert.match(
+    await frontmatterModule("Plain text"),
+    /^export const hasMath = false;$/m
+  );
 });

@@ -8,7 +8,7 @@
 // else. Each post body is its own chunk, fetched when the post is opened
 // (`Component` is a React.lazy component: render it inside <Suspense>), so
 // the home page does not grow with every post. KaTeX's stylesheet comes with
-// the body, since only posts show math.
+// the body, and only for posts that contain math (`hasMath`).
 //
 // .md  = plain Markdown written by the /admin editor (no JSX / expressions)
 // .mdx = hand-written posts that need JSX
@@ -19,7 +19,8 @@
 // compiled (into their own chunk), so `draft` is not a privacy feature.
 import {lazy} from "react";
 
-// {default: front matter, coverImage: {width, height, srcSet} | null}
+// {default: front matter, coverImage: {width, height, srcSet} | null,
+//  hasMath: boolean}
 const heads = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
   query: "?frontmatter",
   eager: true
@@ -36,7 +37,9 @@ export const posts = Object.entries(heads)
     return {
       slug,
       Component: lazy(() =>
-        Promise.all([load(), loadKatexCss()]).then(([mod]) => mod)
+        Promise.all([load(), head.hasMath && loadKatexCss()]).then(
+          ([mod]) => mod
+        )
       ),
       title: fm.title || slug,
       date: fm.date || null,
