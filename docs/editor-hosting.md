@@ -41,8 +41,8 @@ from `build.rollupOptions.input` (and the `adminCspMeta` plugin) in
 Pictures of already published posts exist only on the live site, so the hosted
 editor loads them from `https://corbinkim.github.io/img/...` (display only; the
 post text keeps its `/img/...` paths). That origin is allowed in the editor's
-`img-src`, the editor's only other contact is `api.github.com` (the
-fonts are part of the build).
+`img-src`. The only other server the editor talks to is `api.github.com`: the
+fonts are part of the build, nothing comes from Google Fonts.
 
 ## One-time setup
 
@@ -68,8 +68,10 @@ Dashboard labels move around; if something differs, the linked page is right.
 4. Optional, saves builds: under **Settings → Build → Build watch paths** set
    *Include* to the paths that change the editor, so a publish (which only
    touches `src/blog/posts/*` and `public/img/*`) does not rebuild it:
-   `admin/*`, `src/admin/*`, `src/home/*`, `src/blog/Blog.scss`, `src/index.css`,
-   `plugins/*`, `vite.admin.config.js`, `package.json`, `package-lock.json`.
+   `admin/*`, `src/admin/*`, `src/home/*`, `src/blog/Blog.scss`,
+   `src/blog/Extras.scss`, `src/index.css`, `src/fonts.css`, `plugins/*`,
+   `tools/admin-csp.js`, `public/favicon.svg`, `vite.admin.config.js`,
+   `package.json`, `package-lock.json`.
 
 Do not open the new address yet: it is public until step 3.
 
