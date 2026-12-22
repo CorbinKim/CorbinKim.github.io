@@ -19,6 +19,8 @@
 // production builds (shown under `vite dev`) — but note they ARE still
 // compiled (into their own chunk), so `draft` is not a privacy feature.
 
+import {postMeta} from "./postMeta.js";
+
 // {default: front matter, coverImage: {width, height, srcSet} | null,
 //  hasMath: boolean, paperReview: boolean}
 const heads = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
@@ -32,7 +34,7 @@ const loadKatexCss = () => import("katex/dist/katex.min.css");
 export const posts = Object.entries(heads)
   .map(([path, head]) => {
     const slug = path.replace("./posts/", "").replace(/\.mdx?$/, "");
-    const fm = head.default || {};
+    const meta = postMeta(head.default, slug);
     const load = bodies[path];
     return {
       slug,
@@ -42,16 +44,10 @@ export const posts = Object.entries(heads)
           ([mod]) => (this.body = mod.default)
         );
       },
-      title: fm.title || slug,
-      date: fm.date || null,
-      excerpt: fm.excerpt || "",
+      ...meta,
       paperReview: head.paperReview,
-      // optional header picture (a site path such as /img/blog/<slug>/cover.png)
-      cover: fm.cover || "",
-      // its size and WebP copies, made at build time (tools/blog-images.js)
-      coverImage: (fm.cover && head.coverImage) || null,
-      tags: fm.tags || [],
-      draft: fm.draft === true
+      // the cover's size and WebP copies, made at build time (tools/blog-images.js)
+      coverImage: (meta.cover && head.coverImage) || null
     };
   })
   .filter(p => !p.draft || import.meta.env.DEV)

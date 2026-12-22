@@ -3,11 +3,13 @@ import {Link, useParams} from "react-router";
 import "./Blog.scss";
 import "./Extras.scss";
 import {site} from "../data/site";
+import ReloadMessage from "../ReloadMessage";
 import Comments from "./Comments";
 import NotFound from "./NotFound";
 import Picture, {ARTICLE_SIZES} from "./Picture";
 import {getPost} from "./postRegistry";
 import {pageTitle} from "./postTitle";
+import {bodyLoaded, reloadOnce} from "./reloadOnce";
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -24,24 +26,36 @@ function formatDate(iso) {
 // The body is fetched on demand (see postRegistry.js); the placeholder keeps the
 // footer from jumping up meanwhile. Not React.lazy + <Suspense>: React 19 keeps
 // a fallback on screen for at least 300 ms, even when the body arrives sooner.
+// A failed download reloads the page once (reloadOnce.js), then says so.
 function PostBody({post}) {
   const [Body, setBody] = useState(() => post.body);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (Body) return undefined;
     let cancelled = false;
     post.loadBody().then(
-      body => !cancelled && setBody(() => body),
-      error =>
-        !cancelled &&
-        setBody(() => {
-          throw error; // surfaces while rendering, as React.lazy's does
-        })
+      body => {
+        bodyLoaded(post.slug);
+        if (!cancelled) setBody(() => body);
+      },
+      () => {
+        if (!cancelled && !reloadOnce(post.slug)) setFailed(true);
+      }
     );
     return () => {
       cancelled = true;
     };
   }, [post, Body]);
-  return Body ? <Body /> : <div className="mt-article-loading" />;
+  if (Body) return <Body />;
+  return (
+    <div className="mt-article-loading">
+      {failed && (
+        <ReloadMessage>
+          The text of this post could not be loaded.
+        </ReloadMessage>
+      )}
+    </div>
+  );
 }
 
 export default function BlogPost() {

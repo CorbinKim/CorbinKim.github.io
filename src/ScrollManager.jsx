@@ -1,6 +1,17 @@
 import {useLayoutEffect, useRef} from "react";
 import {useLocation, useNavigationType} from "react-router";
 
+// The element a #hash names. An address can carry any text there ("/#100%"),
+// also text that is not valid percent-encoding.
+function hashTarget(hash) {
+  const raw = hash.slice(1);
+  try {
+    return document.getElementById(decodeURIComponent(raw));
+  } catch {
+    return document.getElementById(raw);
+  }
+}
+
 /* Where the page is scrolled to after a navigation inside the app (the browser
    only does this by itself for full page loads):
    - a link to a new page starts at its top, a link to "/#writing" at that
@@ -18,9 +29,7 @@ export default function ScrollManager() {
     shown.current = pathname;
     if (before !== null && type === "POP") return;
     if (hash) {
-      document
-        .getElementById(decodeURIComponent(hash.slice(1)))
-        ?.scrollIntoView();
+      hashTarget(hash)?.scrollIntoView();
     } else if (before !== null && before !== pathname) {
       window.scrollTo(0, 0);
     }

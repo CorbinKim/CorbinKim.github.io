@@ -40,6 +40,7 @@ import {
 } from "../plugins/math-env.js";
 import remarkCallouts from "../plugins/remark-callouts.js";
 import {parse} from "../src/admin/frontmatter.js";
+import {postMeta} from "../src/blog/postMeta.js";
 import {isPaperReview, pageTitle, shareTitle} from "../src/blog/postTitle.js";
 import {srcSet} from "./blog-images.js";
 import {homeJsonLd, personId} from "./structured-data.js";
@@ -70,15 +71,12 @@ export function readPosts(dir) {
     if (!/\.mdx?$/.test(file) || file.startsWith("_")) continue;
     try {
       const {data, body} = parse(fs.readFileSync(path.join(dir, file), "utf8"));
-      if (data.draft === true) continue;
+      const {draft, ...meta} = postMeta(data, slugOf(file));
+      if (draft) continue;
       posts.push({
         slug: slugOf(file),
         ext: file.endsWith(".mdx") ? ".mdx" : ".md",
-        title: String(data.title || slugOf(file)),
-        date: String(data.date || ""),
-        excerpt: String(data.excerpt || ""),
-        tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
-        cover: typeof data.cover === "string" ? data.cover : "",
+        ...meta,
         paperReview: isPaperReview(body),
         redirectFrom: cleanRedirects(data.redirect_from),
         body

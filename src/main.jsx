@@ -4,9 +4,12 @@ import {BrowserRouter} from "react-router";
 import "./fonts.css";
 import "./index.css";
 import App from "./App";
+import ErrorBoundary from "./ErrorBoundary";
 
 createRoot(document.getElementById("root")).render(
-  <BrowserRouter>
-    <App />
-  </BrowserRouter>
+  <ErrorBoundary>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </ErrorBoundary>
 );
