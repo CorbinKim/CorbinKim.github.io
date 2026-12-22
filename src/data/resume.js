@@ -1,8 +1,10 @@
 /* CV data, kept in sync with Corbin_Kim___CV.pdf (identity: Corbin Kim). */
 
 // Most recent first (karpathy-style reverse-chronological), each with a logo.
-const ncsu = "/img/ncsu-blocks.png"; // NC State block-S logo
-const khu = "/img/khuLogo.png";
+// A logo is a path, or {src, width, height} (smaller WebP copies of the PNGs
+// next to them; width/height let the page reserve the space).
+const ncsu = {src: "/img/ncsu-blocks.webp", width: 160, height: 160}; // NC State block-S logo
+const khu = {src: "/img/khuLogo.webp", width: 160, height: 160};
 
 export const timeline = [
   {

@@ -216,7 +216,15 @@ export function description(post) {
   return clip(prose || squash(flatText(tree)));
 }
 
-// ---- per-post page ------------------------------------------------------------------
+// ---- per-post page ---------------------------------------------------------------
+/** Share picture for pages without a cover (public/og-default.png). A string
+ *  (just a path) is accepted too. */
+export const DEFAULT_IMAGE = {
+  src: "/og-default.png",
+  width: 1200,
+  height: 630,
+  alt: "Corbin Kim, Wireless Communications Researcher at NC State University"
+};
 const HEAD_TAGS = [
   /<title>[\s\S]*?<\/title>/g,
   /<meta\s+(?:name|property)="(?:title|description|og:[^"]*|twitter:[^"]*)"[\s\S]*?\/>/g,
@@ -240,14 +248,43 @@ export function preloadTags(files) {
 export function postPage(
   shell,
   post,
-  {siteUrl, siteName, defaultImage, preload = []}
+  {siteUrl, siteName, defaultImage: defaultOption, preload = []}
 ) {
+  const defaultImage =
+    typeof defaultOption === "string"
+      ? {src: defaultOption}
+      : defaultOption || DEFAULT_IMAGE;
   let html = shell;
   for (const re of HEAD_TAGS) html = html.replace(re, "");
   const url = postUrl(siteUrl, post.slug);
   const desc = description(post);
   const title = `${post.title} | ${siteName}`;
-  const image = absolute(siteUrl, post.cover || defaultImage);
+  const image = absolute(siteUrl, post.cover || defaultImage.src);
+  // the default card's size and description are known; a cover's are not
+  const imageMeta = post.cover
+    ? []
+    : [
+        ...(defaultImage.width
+          ? [
+              `<meta property="og:image:width" content="${esc(
+                defaultImage.width
+              )}" />`,
+              `<meta property="og:image:height" content="${esc(
+                defaultImage.height
+              )}" />`
+            ]
+          : []),
+        ...(defaultImage.alt
+          ? [
+              `<meta property="og:image:alt" content="${esc(
+                defaultImage.alt
+              )}" />`,
+              `<meta name="twitter:image:alt" content="${esc(
+                defaultImage.alt
+              )}" />`
+            ]
+          : [])
+      ];
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -271,6 +308,7 @@ export function postPage(
     `<meta property="og:title" content="${esc(post.title)}" />`,
     `<meta property="og:description" content="${esc(desc)}" />`,
     `<meta property="og:image" content="${esc(image)}" />`,
+    ...imageMeta,
     ...(post.date
       ? [
           `<meta property="article:published_time" content="${esc(
@@ -281,9 +319,8 @@ export function postPage(
     ...post.tags.map(
       t => `<meta property="article:tag" content="${esc(t)}" />`
     ),
-    `<meta name="twitter:card" content="${
-      post.cover ? "summary_large_image" : "summary"
-    }" />`,
+    // covers and the default card (1200x630) are both wide pictures
+    `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(post.title)}" />`,
     `<meta name="twitter:description" content="${esc(desc)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
@@ -583,13 +620,14 @@ export function postAssets(bundle, base = "/") {
 
 // ---- Vite plugin -----------------------------------------------------------------------------
 /** @param {{siteUrl: string, siteName: string, siteDescription: string,
- *           defaultImage?: string, postsDir?: string}} options */
+ *           defaultImage?: string | {src, width?, height?, alt?},
+ *           postsDir?: string}} options */
 export function siteFeeds(options) {
   const {
     siteUrl,
     siteName,
     siteDescription,
-    defaultImage = "/profile.png"
+    defaultImage = DEFAULT_IMAGE
   } = options;
   let outDir = "";
   let root = "";

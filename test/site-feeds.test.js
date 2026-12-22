@@ -136,18 +136,50 @@ test("postPage: replaces the site's head tags with the post's, keeps the rest", 
   assert.match(html, /<meta charset="utf-8" \/>/);
 });
 
-test("postPage: no cover -> small card and the default image; no excerpt -> text", () => {
+test("postPage: no cover -> the default image (wide card); no excerpt -> text", () => {
   const post = readPosts(fixture()).find(p => p.slug === "older");
-  const html = postPage(SHELL, post, SITE);
-  assert.match(html, /name="twitter:card" content="summary"/);
+  const html = postPage(SHELL, post, SITE); // defaultImage given as a plain path
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(
     html,
     /og:image" content="https:\/\/example.github.io\/profile.png"/
   );
+  assert.doesNotMatch(html, /og:image:width|og:image:alt/);
   assert.match(
     html,
     /name="description" content="No excerpt here, so the first words/
   );
+});
+
+test("postPage: the built-in default card comes with its size and alt text", () => {
+  const posts = readPosts(fixture());
+  const {defaultImage, ...site} = SITE;
+  const html = postPage(
+    SHELL,
+    posts.find(p => p.slug === "older"),
+    site
+  );
+  assert.match(
+    html,
+    /og:image" content="https:\/\/example.github.io\/og-default.png"/
+  );
+  assert.match(html, /<meta property="og:image:width" content="1200" \/>/);
+  assert.match(html, /<meta property="og:image:height" content="630" \/>/);
+  assert.match(
+    html,
+    /<meta property="og:image:alt" content="Corbin Kim, [^"]+" \/>/
+  );
+  assert.match(
+    html,
+    /<meta name="twitter:image:alt" content="Corbin Kim, [^"]+" \/>/
+  );
+  // a post with a cover keeps its cover and gets no default size/alt
+  const withCover = postPage(SHELL, posts[0], site);
+  assert.match(
+    withCover,
+    /og:image" content="https:\/\/example.github.io\/img\/blog\/newer\/cover.png"/
+  );
+  assert.doesNotMatch(withCover, /og:image:width|og:image:alt/);
 });
 
 test("postPage: JSON-LD is valid JSON and cannot close the script tag", () => {

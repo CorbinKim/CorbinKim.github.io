@@ -27,6 +27,9 @@ function useScrollToHash() {
   }, [hash, key]);
 }
 
+// Pictures in src/data are a path or {src, srcSet, width, height}.
+const picture = image => (typeof image === "string" ? {src: image} : image);
+
 // Same as <title> in index.html. A post page loaded directly carries the post's
 // title in its static HTML, so coming back here must set this one again.
 const TITLE = `${site.name} | Portfolio`;
@@ -58,7 +61,13 @@ export default function Home() {
       </nav>
 
       <header className="mt-hero" id="top">
-        <img className="mt-avatar" src="/profile.png" alt={site.name} />
+        <img
+          className="mt-avatar"
+          src="/profile.webp"
+          width="240"
+          height="240"
+          alt={site.name}
+        />
         <h1 className="mt-name">{site.name}</h1>
         <p className="mt-role">{site.role}</p>
         <p className="mt-tagline">{site.tagline}</p>
@@ -105,7 +114,13 @@ export default function Home() {
               <li key={t.period + t.title}>
                 <div className="mt-period">{t.period}</div>
                 {t.logo ? (
-                  <img className="mt-tl-logo" src={t.logo} alt={t.org} />
+                  <img
+                    className="mt-tl-logo"
+                    {...picture(t.logo)}
+                    alt={t.org}
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
                   <div className="mt-tl-logo" />
                 )}
@@ -126,7 +141,14 @@ export default function Home() {
           {projects.map(p => (
             <li key={p.name}>
               {p.image && (
-                <img className="mt-card-img" src={p.image} alt={p.name} />
+                <img
+                  className="mt-card-img"
+                  {...picture(p.image)}
+                  sizes="(max-width: 767px) calc(100vw - 106px), 330px"
+                  alt={p.name}
+                  loading="lazy"
+                  decoding="async"
+                />
               )}
               <div className="mt-card-head">
                 <span className="mt-card-title">{p.name}</span>
