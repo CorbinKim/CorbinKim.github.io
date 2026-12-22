@@ -57,11 +57,15 @@ test("blogImagePath: only PNG/JPEG under /img/blog/, no escaping the folder", ()
 test("variantUrl / srcSet", () => {
   assert.equal(
     variantUrl("/img/blog/a/fig.png#w=5", 720),
-    "/img/blog/a/fig.720w.webp"
+    "/img/blog/a/fig.png.720w.webp"
   );
   assert.equal(
     variantUrl("/img/blog/a/x.y.jpeg", 400),
-    "/img/blog/a/x.y.400w.webp"
+    "/img/blog/a/x.y.jpeg.400w.webp"
+  );
+  assert.notEqual(
+    variantUrl("/img/blog/a/fig.png", 720),
+    variantUrl("/img/blog/a/fig.jpg", 720)
   );
   assert.equal(
     srcSet([
@@ -134,7 +138,7 @@ test("createBlogImages: sizes, WebP copies, the original kept when not smaller",
       big.variants.map(v => v.width),
       [400, 720, 1440]
     );
-    assert.equal(big.variants[2].url, "/img/blog/post/big.1440w.webp");
+    assert.equal(big.variants[2].url, "/img/blog/post/big.png.1440w.webp");
     for (const v of big.variants) {
       const meta = await sharp(v.file).metadata();
       assert.equal(meta.format, "webp");
@@ -164,14 +168,14 @@ test("createBlogImages: sizes, WebP copies, the original kept when not smaller",
     assert.deepEqual(
       files.map(f => f.url).sort(),
       [
-        "/img/blog/post/big.1440w.webp",
-        "/img/blog/post/big.400w.webp",
-        "/img/blog/post/big.720w.webp",
+        "/img/blog/post/big.png.1440w.webp",
+        "/img/blog/post/big.png.400w.webp",
+        "/img/blog/post/big.png.720w.webp",
         ...turned.variants.map(v => v.url)
       ].sort()
     );
     assert.equal(
-      images.fileFor("/img/blog/post/big.720w.webp"),
+      images.fileFor("/img/blog/post/big.png.720w.webp"),
       big.variants[1].file
     );
 

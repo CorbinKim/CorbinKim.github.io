@@ -4,7 +4,10 @@
 // Update, so the originals stay exactly as they are; this only ADDS smaller
 // files to the built site:
 //
-//   /img/blog/<slug>/<stem>.<width>w.webp   (one per width, at most 1440 px)
+//   /img/blog/<slug>/<name>.<width>w.webp   (one per width, at most 1440 px)
+//
+// <name> keeps its extension (fig.png.720w.webp): fig.png and fig.jpg in one
+// post are different pictures and need different copies.
 //
 // plus each original's width/height. plugins/rehype-picture.js turns a post's
 // <img> into <picture> (WebP source + the original as fallback, with
@@ -55,11 +58,10 @@ export function blogImagePath(src) {
   return rel;
 }
 
-/** URL of one generated width: "/img/blog/a/fig.png" -> "/img/blog/a/fig.720w.webp"
+/** URL of one generated width: "/img/blog/a/fig.png" -> "/img/blog/a/fig.png.720w.webp"
  *  (the original URL's encoding is kept). */
 export function variantUrl(src, width) {
-  const clean = src.split(/[?#]/)[0];
-  return clean.replace(/\.[^./]+$/, "") + `.${width}w.webp`;
+  return src.split(/[?#]/)[0] + `.${width}w.webp`;
 }
 
 /** "a.400w.webp 400w, a.720w.webp 720w" */
