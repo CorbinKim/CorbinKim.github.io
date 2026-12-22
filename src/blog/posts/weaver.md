@@ -8,7 +8,7 @@ cover: "/img/blog/weaver/screenshot-2026-11-23-at-5-10-19-pm-e17edb74.png"
 
 - Authors: Xue et al.
 - Venue: MobiCom Demo, 2026
-- Paper: [Weaver: A System for AI-RAN Compute Sharing with Foundation Model Training](https://arxiv.org/abs/2609.35276)
+- Paper: [Weaver: A System for AI-RAN Compute Sharing with Foundation Model Training](https://arxiv.org/abs/2609.35276) · Demo: [ACM DOI](https://doi.org/10.1145/3795866.3848468)
 
 # 1. Research Problem
 
@@ -50,7 +50,7 @@ Earlier systems have partitioned GPUs between RAN processing and AI workloads us
 
 The authors identify Green Contexts as a useful mechanism because it combines hardware isolation of streaming multiprocessor with reconfiguration on a microsecond timescale. This supplies the GPU-sharing mechanism for WEAVER's RAN-first approach, in which the RAN determines what capacity training may use.
 
-# 3. Characterizing Space Compute
+# 3. Characterizing Spare Compute
 
 ## 3.1 Within a Cell Site
 
