@@ -8,7 +8,7 @@
 // else. Each post body is its own chunk, fetched when the post is opened
 // (`Component` is a React.lazy component: render it inside <Suspense>), so
 // the home page does not grow with every post. KaTeX's stylesheet comes with
-// the body, since only posts show math.
+// the body, and only for posts that contain math (`hasMath`).
 //
 // .md  = plain Markdown written by the /admin editor (no JSX / expressions)
 // .mdx = hand-written posts that need JSX
@@ -19,30 +19,35 @@
 // compiled (into their own chunk), so `draft` is not a privacy feature.
 import {lazy} from "react";
 
-const frontmatters = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
+// {default: front matter, coverImage: {width, height, srcSet} | null,
+//  hasMath: boolean}
+const heads = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
   query: "?frontmatter",
-  import: "default",
   eager: true
 });
 const bodies = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"]);
 
 const loadKatexCss = () => import("katex/dist/katex.min.css");
 
-export const posts = Object.entries(frontmatters)
-  .map(([path, frontmatter]) => {
+export const posts = Object.entries(heads)
+  .map(([path, head]) => {
     const slug = path.replace("./posts/", "").replace(/\.mdx?$/, "");
-    const fm = frontmatter || {};
+    const fm = head.default || {};
     const load = bodies[path];
     return {
       slug,
       Component: lazy(() =>
-        Promise.all([load(), loadKatexCss()]).then(([mod]) => mod)
+        Promise.all([load(), head.hasMath && loadKatexCss()]).then(
+          ([mod]) => mod
+        )
       ),
       title: fm.title || slug,
       date: fm.date || null,
       excerpt: fm.excerpt || "",
       // optional header picture (a site path such as /img/blog/<slug>/cover.png)
       cover: fm.cover || "",
+      // its size and WebP copies, made at build time (tools/blog-images.js)
+      coverImage: (fm.cover && head.coverImage) || null,
       tags: fm.tags || [],
       draft: fm.draft === true
     };

@@ -17,8 +17,9 @@
   --hairline-soft: #dee3e9;
   --danger: #b3261e;
   --ok: #1f7a3d;
-  --admin-font: "Optimistic VF", "Montserrat", -apple-system, BlinkMacSystemFont,
-    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --admin-font: "Optimistic VF", "Montserrat Variable", "Montserrat",
+    -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans",
+    sans-serif;
   --admin-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
 }
 

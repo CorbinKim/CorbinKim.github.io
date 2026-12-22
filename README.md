@@ -156,6 +156,15 @@ cover image), `feed.xml` (RSS, full text for Markdown posts), `sitemap.xml` and
 `search-index.json` for the **search box** in the Writing section (matches
 titles, excerpts, tags and the text itself).
 
+**Pictures** under `public/img/blog/` stay exactly as committed (the editor and
+the Obsidian Publish plugin write them). At build time `tools/blog-images.js`
+(with `sharp`) adds smaller WebP copies next to them in `build/`
+(`<name>.<width>w.webp`, at most 1440 px wide) and measures each picture, so
+post pictures and covers are served as `<picture>` with a WebP source, the
+original as fallback and their width/height. New posts get this automatically;
+encoded files are cached in `node_modules/.cache/blog-images`. Feeds keep the
+originals.
+
 **Comments** are off by default. To turn them on (giscus, stored as GitHub
 Discussions of this repository): enable Discussions in the repo settings,
 install <https://github.com/apps/giscus>, copy the four values from

@@ -18,8 +18,8 @@ $stone: #8595a4;
 $hairline: #ced0d4;
 $hairline-soft: #dee3e9;
 
-$font: "Optimistic VF", "Montserrat", -apple-system, BlinkMacSystemFont,
-  "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+$font: "Optimistic VF", "Montserrat Variable", "Montserrat", -apple-system,
+  BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 $font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
 
 $readable: 42rem; // article reading column
@@ -221,6 +221,9 @@ $article-pad: 24px; // side padding of .mt-article (narrow screens)
 
   img {
     max-width: 100%;
+    // pictures carry width/height (plugins/rehype-picture.js): keep the
+    // aspect ratio when the column is narrower than the picture
+    height: auto;
     border: 1px solid $hairline-soft;
   }
 

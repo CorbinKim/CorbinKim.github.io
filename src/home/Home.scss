@@ -23,11 +23,11 @@ $stone: #8595a4;
 $hairline: #ced0d4;
 $hairline-soft: #dee3e9;
 $warning: #f7b928; // badge-promo-yellow
-$success: #31a24c; // badge-success
+$success: #24803c; // badge-success: white text on it is 4.97:1 (WCAG AA)
 
 // --- Type (Optimistic VF → Montserrat fallback chain, DESIGN.md) ---
-$font: "Optimistic VF", "Montserrat", -apple-system, BlinkMacSystemFont,
-  "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+$font: "Optimistic VF", "Montserrat Variable", "Montserrat", -apple-system,
+  BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 // retro-tech accent face for dates, periods, badges, banner microcopy
 $font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
 
@@ -630,7 +630,8 @@ body {
     display: block;
     font-size: 12px;
     line-height: 1.33;
-    color: $stone;
+    // steel, not stone: 12px text needs 4.5:1 on white (steel 5.39, stone 3.07)
+    color: $steel;
   }
 }
 
