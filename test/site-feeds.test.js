@@ -101,7 +101,7 @@ test("postPage: replaces the site's head tags with the post's, keeps the rest", 
   const html = postPage(SHELL, post, SITE);
   assert.match(
     html,
-    /<title>A &lt;b&gt;newer&lt;\/b&gt; &amp; &quot;quoted&quot; post \| Corbin Kim<\/title>/
+    /<title>A &lt;b&gt;newer&lt;\/b&gt; &amp; &quot;quoted&quot; post: Short &amp; sweet \| Corbin Kim<\/title>/
   );
   assert.match(
     html,
