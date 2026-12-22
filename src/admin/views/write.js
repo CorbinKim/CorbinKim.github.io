@@ -450,20 +450,26 @@ export async function writeView(ctx, id) {
         if (editedMeanwhile) scheduleSync(2000);
       }
     } catch (err) {
-      if (err instanceof SyncConflict) {
-        syncConflict = err.remote;
-        conflictItems.forEach(el => el.classList.remove("hidden"));
-        ctx.toast(
-          "This story was changed on another device. Open the ⋯ menu to choose which version to keep.",
-          "error"
-        );
-      } else {
+      if (err instanceof SyncConflict) showConflict(err.remote);
+      else {
         scheduleSync(30000); // network or rate-limit hiccup: try again later
       }
     } finally {
       syncing = false;
       paintSaved();
     }
+  }
+
+  /** Both sides changed: nothing is overwritten until the owner chooses. */
+  function showConflict(remote) {
+    syncConflict = remote;
+    clearTimeout(syncTimer);
+    conflictItems.forEach(el => el.classList.remove("hidden"));
+    ctx.toast(
+      "This story was changed on another device. Open the ⋯ menu to choose which version to keep.",
+      "error"
+    );
+    paintSaved();
   }
 
   /** Replace this device's copy with the one on GitHub, then reopen the screen. */
@@ -504,19 +510,34 @@ export async function writeView(ctx, id) {
       }
       if (!draft.sync || head.updatedAt === draft.sync.rev) {
         if (needsSync()) scheduleSync(1500);
-      } else if (!draft.syncPending) {
-        // only the other device changed it: take its version
-        await pullRemoteDraft(ctx, id);
+        return;
+      }
+      // Only the other device changed it: take its version. What was typed here
+      // since the story opened counts as a change, up to the last moment.
+      const untouched = () => {
+        // a caption reaches the document only when its field is left
+        const active = document.activeElement;
+        if (active instanceof HTMLInputElement && editorRoot.contains(active))
+          return false;
+        if (destroyed || !saveNow() || draft.syncPending) return false;
+        return isCurrent();
+      };
+      const mayReplace = () => {
+        if (!untouched()) return false;
         frozen = true;
+        el.inert = true; // no typing into a text that is about to be replaced
+        return true;
+      };
+      if (untouched() && (await pullRemoteDraft(ctx, id, {mayReplace}))) {
         ctx.toast("Updated from your other device.");
         ctx.navigate(location.hash, {replace: true});
-      } else {
-        syncConflict = head; // both sides changed: let the owner choose
-        conflictItems.forEach(el => el.classList.remove("hidden"));
-        paintSaved();
-      }
+      } else if (!destroyed && !frozen) showConflict(head);
     } catch {
       // offline or no access: the draft simply stays on this device for now
+      if (el.inert) {
+        el.inert = false;
+        frozen = false;
+      }
     }
   }
 
@@ -567,7 +588,9 @@ export async function writeView(ctx, id) {
     if (!dirty && !force) return true;
     if (otherTabChanged()) return false;
     collect();
-    if (ctx.sync) draft.syncPending = true; // goes to the drafts repository soon
+    // Goes to the drafts repository soon. Also when sync is off or still
+    // starting: otherwise these edits would look synced later on.
+    draft.syncPending = true;
     const ok = saveDraft(draft);
     if (ok) {
       seenUpdatedAt = draft.updatedAt;
