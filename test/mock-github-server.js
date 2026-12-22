@@ -100,6 +100,8 @@ export async function startMockGitHub({
     blobDelayMs: 0,
     notModified: 0,
     raceBeforePatch: 0, // number of times to sneak in an external commit
+    raceFiles: null, // what that commit writes (default: an unrelated file)
+    raceDeletes: [], // what it deletes
     failNext: [], // {method, pathRe, status, body, headers, times}
     protection: null, // {status, message} -> PATCH ref rejected
     autoRuns: true,
@@ -524,8 +526,10 @@ export async function startMockGitHub({
         if (state.raceBeforePatch > 0) {
           state.raceBeforePatch--;
           seed(
-            {[`external-${commitCounter + 1}.txt`]: "pushed by someone else\n"},
-            {message: "external commit"}
+            state.raceFiles ?? {
+              [`external-${commitCounter + 1}.txt`]: "pushed by someone else\n"
+            },
+            {message: "external commit", deletes: state.raceDeletes}
           );
         }
         const cur = refs.get(m[1]);

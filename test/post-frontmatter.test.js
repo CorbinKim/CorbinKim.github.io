@@ -19,7 +19,7 @@ import postFrontmatter, {
 } from "../plugins/post-frontmatter.js";
 import {readPosts, renderArticleBody} from "../tools/site-feeds.js";
 
-const POSTS = fileURLToPath(new URL("../src/blog/posts/", import.meta.url));
+const POSTS = fileURLToPath(new URL("./fixtures/posts/", import.meta.url));
 
 async function mdxFrontmatter(value, format = "md") {
   const mod = await evaluate(
@@ -49,7 +49,7 @@ for (const [name, source] of Object.entries(SAMPLES)) {
   });
 }
 
-test("readFrontmatter equals the MDX export for every post in src/blog/posts", async () => {
+test("readFrontmatter equals the MDX export for published posts", async () => {
   const files = fs.readdirSync(POSTS).filter(f => /\.mdx?$/.test(f));
   assert.ok(files.length > 0);
   for (const file of files) {
@@ -93,7 +93,7 @@ test("hasMath: inline, display and raw LaTeX environments; not prices or code", 
   }
 });
 
-test("hasMath agrees with the rendered article for every post in src/blog/posts", () => {
+test("hasMath agrees with the rendered article for published posts", () => {
   let checked = 0;
   for (const post of readPosts(POSTS)) {
     if (post.ext === ".mdx") continue; // .mdx bodies are not rendered by site-feeds

@@ -1,4 +1,5 @@
-// Front matter validation of every post, run by the build (tools/site-feeds.js).
+// Checks of every post, run by the build (tools/site-feeds.js): its front matter,
+// and whether its pictures will show.
 //
 // A mistake in the block between the --- lines used to pass silently and show up
 // on the site: `draft: "true"` publishes the draft, an impossible date reads
@@ -8,7 +9,8 @@
 // Publish plugin write passes, and so does leaving a field out.
 import fs from "node:fs";
 import path from "node:path";
-import {readFrontmatter} from "../plugins/post-frontmatter.js";
+import {readFrontmatter, readPost} from "../plugins/post-frontmatter.js";
+import {checkImages, decodePath} from "../plugins/post-images.js";
 
 const firstLine = err => String(err.message).split("\n")[0].replace(/:$/, "");
 const shown = value => JSON.stringify(value);
@@ -74,8 +76,58 @@ export function checkFrontmatter(source) {
   return result;
 }
 
-/** Problems in all posts of a folder, each as "<file>: <what is wrong>". */
-export function checkPosts(dir) {
+/** Problems with the pictures of one post, with the line in the file. A picture
+ *  that cannot show stops the build. http: and data: addresses only warn: the
+ *  Obsidian plugin lets them through, and its posts must always deploy.
+ *  @param {(address: string) => boolean} exists  is there such a file in public/? */
+export function checkPictures(source, {mdx = false, exists} = {}) {
+  const errors = [];
+  const warnings = [];
+  let post;
+  try {
+    post = readPost(source);
+  } catch {
+    return {errors, warnings}; // checkFrontmatter reports it
+  }
+  const text = source.replace(/^\ufeff/, "").replace(/\r\n?/g, "\n");
+  const above = text
+    .slice(0, text.length - post.body.length)
+    .split("\n").length;
+  const cover = typeof post.data?.cover === "string" ? post.data.cover : "";
+  for (const {kind, line, url, message} of checkImages(post.body, {
+    cover,
+    mdx
+  })) {
+    const where = line ? `line ${above + line - 1}` : "cover";
+    if (kind === "site") {
+      const file = url.split(/[?#]/)[0];
+      if (exists && !exists(file) && !exists(decodePath(file)))
+        errors.push(
+          `${where}: the picture "${file}" does not exist (public${file})`
+        );
+    } else if (kind === "dead" || kind === "draft")
+      errors.push(`${where}: ${message}`);
+    else warnings.push(`${where}: ${message}`);
+  }
+  return {errors, warnings};
+}
+
+/** Problems in all posts of a folder, each as "<file>: <what is wrong>".
+ *  @param {string} publicDir  the site's public folder; without it pictures are
+ *         not looked up there */
+export function checkPosts(dir, {publicDir} = {}) {
+  let exists;
+  if (publicDir) {
+    // a listing, not fs.exists: upper and lower case differ on the web server
+    const folder = path.join(publicDir, "img");
+    const names = fs.existsSync(folder)
+      ? fs.readdirSync(folder, {recursive: true})
+      : [];
+    const files = new Set(
+      names.map(n => `/img/${n.split(path.sep).join("/")}`)
+    );
+    exists = address => files.has(address);
+  }
   const errors = [];
   const warnings = [];
   const files = new Map(); // slug -> file
@@ -90,22 +142,25 @@ export function checkPosts(dir) {
         )}: ` + "rename or remove one of them"
       );
     files.set(slug, file);
-    const found = checkFrontmatter(
-      fs.readFileSync(path.join(dir, file), "utf8")
-    );
-    errors.push(...found.errors.map(e => `${file}: ${e}`));
-    warnings.push(...found.warnings.map(w => `${file}: ${w}`));
+    const source = fs.readFileSync(path.join(dir, file), "utf8");
+    for (const found of [
+      checkFrontmatter(source),
+      checkPictures(source, {mdx: file.endsWith(".mdx"), exists})
+    ]) {
+      errors.push(...found.errors.map(e => `${file}: ${e}`));
+      warnings.push(...found.warnings.map(w => `${file}: ${w}`));
+    }
   }
   return {errors, warnings};
 }
 
 /** For the build: throws one error that lists everything to fix. */
-export function assertPosts(dir, warn = console.warn) {
-  const {errors, warnings} = checkPosts(dir);
+export function assertPosts(dir, {warn = console.warn, publicDir} = {}) {
+  const {errors, warnings} = checkPosts(dir, {publicDir});
   for (const w of warnings) warn(`[posts] ${w}`);
   if (errors.length)
     throw new Error(
-      `${errors.length} problem(s) in the posts' front matter (${dir}):\n` +
+      `${errors.length} problem(s) in the posts (${dir}):\n` +
         errors.map(e => `  - ${e}`).join("\n")
     );
 }

@@ -197,17 +197,24 @@ export async function writeView(ctx, id) {
   const hiddenInput = h("input", {
     type: "checkbox",
     id: "story-hidden",
-    class: "hide-box"
+    class: "hide-box",
+    // the explanation inside the <label> is a description, not the name
+    "aria-labelledby": "story-hidden-label",
+    "aria-describedby": "story-hidden-help"
   });
   hiddenInput.checked = isHidden(draft);
   const hideSwitch = h(
     "label",
     {class: "hide-switch", for: "story-hidden"},
     hiddenInput,
-    h("span", {class: "hide-label"}, "Hide from the site"),
     h(
       "span",
-      {class: "hide-help"},
+      {class: "hide-label", id: "story-hidden-label"},
+      "Hide from the site"
+    ),
+    h(
+      "span",
+      {class: "hide-help", id: "story-hidden-help"},
       "Not listed and no page of its own. The text still sits in the public GitHub repository, so this is not a privacy setting."
     )
   );
@@ -264,7 +271,12 @@ export async function writeView(ctx, id) {
         {class: "cover-actions"},
         h(
           "button",
-          {class: "btn", type: "button", onclick: () => coverFile.click()},
+          {
+            class: "btn",
+            type: "button",
+            "aria-label": "Replace the cover image",
+            onclick: () => coverFile.click()
+          },
           "Replace"
         ),
         h(
@@ -272,6 +284,7 @@ export async function writeView(ctx, id) {
           {
             class: "btn",
             type: "button",
+            "aria-label": "Remove the cover image",
             onclick: () => {
               draft.cover = "";
               paintCover();
@@ -291,13 +304,17 @@ export async function writeView(ctx, id) {
       let added = 0;
       for (const file of files) {
         try {
-          editor?.commands.image(await addImage(file));
+          // one picture: stay on it, so its alt text can be typed right away
+          editor?.commands.image(await addImage(file), {
+            select: files.length === 1
+          });
           added++;
         } catch {
           // addImage already told the owner why this file was refused
         }
       }
       editor?.focus();
+      if (added && files.length === 1) toolbar.describePicture();
       if (added) pictureHint();
     }
   });
@@ -320,7 +337,7 @@ export async function writeView(ctx, id) {
       // ignore
     }
     ctx.toast(
-      "Picture added. Hover it and drag a corner to resize, or click it for size and alignment.",
+      "Picture added. Hover it and drag a corner to resize, or click it for alt text, size and alignment.",
       "hint",
       7000
     );
@@ -342,7 +359,7 @@ export async function writeView(ctx, id) {
       : "Markdown mode has no toolbar. Press “Visual editor” (top right) to add pictures, tables and more with buttons."
   );
   const modeBtn = h("button", {
-    class: "btn btn-quiet",
+    class: "btn btn-quiet btn-mode",
     type: "button",
     onclick: () => setMode(mode === "source" ? "wysiwyg" : "source")
   });
@@ -446,20 +463,26 @@ export async function writeView(ctx, id) {
         if (editedMeanwhile) scheduleSync(2000);
       }
     } catch (err) {
-      if (err instanceof SyncConflict) {
-        syncConflict = err.remote;
-        conflictItems.forEach(el => el.classList.remove("hidden"));
-        ctx.toast(
-          "This story was changed on another device. Open the ⋯ menu to choose which version to keep.",
-          "error"
-        );
-      } else {
+      if (err instanceof SyncConflict) showConflict(err.remote);
+      else {
         scheduleSync(30000); // network or rate-limit hiccup: try again later
       }
     } finally {
       syncing = false;
       paintSaved();
     }
+  }
+
+  /** Both sides changed: nothing is overwritten until the owner chooses. */
+  function showConflict(remote) {
+    syncConflict = remote;
+    clearTimeout(syncTimer);
+    conflictItems.forEach(el => el.classList.remove("hidden"));
+    ctx.toast(
+      "This story was changed on another device. Open the ⋯ menu to choose which version to keep.",
+      "error"
+    );
+    paintSaved();
   }
 
   /** Replace this device's copy with the one on GitHub, then reopen the screen. */
@@ -500,19 +523,34 @@ export async function writeView(ctx, id) {
       }
       if (!draft.sync || head.updatedAt === draft.sync.rev) {
         if (needsSync()) scheduleSync(1500);
-      } else if (!draft.syncPending) {
-        // only the other device changed it: take its version
-        await pullRemoteDraft(ctx, id);
+        return;
+      }
+      // Only the other device changed it: take its version. What was typed here
+      // since the story opened counts as a change, up to the last moment.
+      const untouched = () => {
+        // a caption reaches the document only when its field is left
+        const active = document.activeElement;
+        if (active instanceof HTMLInputElement && editorRoot.contains(active))
+          return false;
+        if (destroyed || !saveNow() || draft.syncPending) return false;
+        return isCurrent();
+      };
+      const mayReplace = () => {
+        if (!untouched()) return false;
         frozen = true;
+        el.inert = true; // no typing into a text that is about to be replaced
+        return true;
+      };
+      if (untouched() && (await pullRemoteDraft(ctx, id, {mayReplace}))) {
         ctx.toast("Updated from your other device.");
         ctx.navigate(location.hash, {replace: true});
-      } else {
-        syncConflict = head; // both sides changed: let the owner choose
-        conflictItems.forEach(el => el.classList.remove("hidden"));
-        paintSaved();
-      }
+      } else if (!destroyed && !frozen) showConflict(head);
     } catch {
       // offline or no access: the draft simply stays on this device for now
+      if (el.inert) {
+        el.inert = false;
+        frozen = false;
+      }
     }
   }
 
@@ -534,6 +572,20 @@ export async function writeView(ctx, id) {
     return true;
   }
 
+  /** May this tab still speak for the story? (Asked again by the dialogs of
+   *  publish.js right before they commit.) */
+  const isCurrent = () => !frozen && !otherTabChanged();
+
+  /** Refuse to publish or delete from a tab whose text is out of date. */
+  function isStale(outcome) {
+    if (isCurrent()) return false;
+    ctx.toast(
+      `${outcome}: another tab has a newer version of this story. Continue there, or reload this page to load that version here.`,
+      "error"
+    );
+    return true;
+  }
+
   function saveNow({force = false} = {}) {
     if (destroyed) return true;
     if (frozen) return false;
@@ -549,7 +601,9 @@ export async function writeView(ctx, id) {
     if (!dirty && !force) return true;
     if (otherTabChanged()) return false;
     collect();
-    if (ctx.sync) draft.syncPending = true; // goes to the drafts repository soon
+    // Goes to the drafts repository soon. Also when sync is off or still
+    // starting: otherwise these edits would look synced later on.
+    draft.syncPending = true;
     const ok = saveDraft(draft);
     if (ok) {
       seenUpdatedAt = draft.updatedAt;
@@ -828,8 +882,10 @@ export async function writeView(ctx, id) {
       if (mode === "wysiwyg") await flushEditor();
       collect();
       saveNow({force: true});
+      if (isStale("Not published")) return;
       const {published} = await openPublish(ctx, draft, {
         returnFocus: publishBtn,
+        isCurrent,
         onCommitted: () => {
           frozen = true;
           clearTimeout(timer);
@@ -848,8 +904,10 @@ export async function writeView(ctx, id) {
     try {
       collect();
       saveNow({force: true});
+      if (isStale("Not deleted")) return;
       const {deleted} = await openDelete(ctx, draft, {
         returnFocus: menu.querySelector("summary"),
+        isCurrent,
         onCommitted: () => {
           frozen = true;
           clearTimeout(timer);
@@ -863,12 +921,14 @@ export async function writeView(ctx, id) {
   }
 
   async function onDiscard() {
+    if (isStale("Not discarded")) return;
     const what =
       draft.kind === "edit" ? "your unpublished changes" : "this draft";
     const synced = ctx.sync
       ? " (the synced copy on your other devices too)"
       : "";
     if (!confirm(`Discard ${what}${synced}? This cannot be undone.`)) return;
+    if (isStale("Not discarded")) return; // changed while the question was open
     frozen = true;
     clearTimeout(timer);
     clearTimeout(syncTimer);
@@ -1036,7 +1096,12 @@ export async function writeView(ctx, id) {
     "div",
     {class: "write"},
     topBar({
-      left: h("a", {class: "bar-back", href: "#/"}, "← Stories"),
+      left: h(
+        "a",
+        {class: "bar-back", href: "#/", "aria-label": "Stories"},
+        "← ",
+        h("span", null, "Stories")
+      ),
       status,
       right: [previewBtn, modeBtn, publishBtn, menu]
     }),
@@ -1069,6 +1134,13 @@ export async function writeView(ctx, id) {
     )
   );
 
+  // the bar grows when a warning needs a line of its own (phones)
+  const bar = el.querySelector(".bar");
+  const barSize = new ResizeObserver(() =>
+    el.style.setProperty("--bar-height", `${bar.offsetHeight}px`)
+  );
+  barSize.observe(bar);
+
   paintCover();
   applyMode();
   setPreview(previewOn);
@@ -1100,6 +1172,7 @@ export async function writeView(ctx, id) {
       window.removeEventListener("scroll", onScroll);
       wide.removeEventListener?.("change", paintPreviewButton);
       clearTimeout(previewTimer);
+      barSize.disconnect();
       toolbar.destroy();
       preview?.destroy();
       document.fonts?.removeEventListener?.("loadingdone", fitAll);

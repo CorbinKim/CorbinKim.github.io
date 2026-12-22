@@ -692,6 +692,7 @@ export function siteFeeds(options) {
   let outDir = "";
   let root = "";
   let base = "/";
+  let publicDir = "";
   // filled from the bundle: post slug -> its body chunk (+ shared chunks it
   // imports), and the stylesheets loaded together with a body (KaTeX)
   let bodyFiles = new Map();
@@ -704,11 +705,13 @@ export function siteFeeds(options) {
     configResolved(config) {
       root = config.root;
       base = config.base || "/";
+      publicDir = config.publicDir;
       outDir = path.resolve(config.root, config.build.outDir);
     },
-    // front matter mistakes stop the build before anything is written
+    // front matter mistakes and dead pictures stop the build before anything is
+    // written
     buildStart() {
-      assertPosts(postsDir());
+      assertPosts(postsDir(), {publicDir});
     },
     generateBundle(_, bundle) {
       ({bodyFiles, bodyCss} = postAssets(bundle, base));

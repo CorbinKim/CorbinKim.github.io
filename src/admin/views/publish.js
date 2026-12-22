@@ -2,6 +2,7 @@
 // follow the Pages deploy workflow until the site is live.
 import {h, append, clear} from "../dom.js";
 import {IMAGES_DIR, POSTS_DIR, SITE_URL} from "../config.js";
+import {checkImages, decodePath} from "../../../plugins/post-images.js";
 import {setDraftFlag, stringify} from "../frontmatter.js";
 import {
   cleanTags,
@@ -27,6 +28,18 @@ function removeSyncedCopy(ctx, id) {
 
 /** A problem the owner can fix (shown as-is, not a bug). */
 class UserError extends Error {}
+
+/** The dialogs stay open for a while: another tab may save a newer version of
+ *  the story meanwhile, which must be neither overwritten nor thrown away. */
+function assertCurrent(isCurrent) {
+  if (!isCurrent())
+    throw new UserError(
+      "Nothing was changed: another tab has a newer version of this story. Continue there, or reload this page to load that version here."
+    );
+}
+
+const KEPT_NOTE =
+  "Another tab saved a newer version of this story in the meantime. It was kept as a draft.";
 
 const DOT = {pending: "○", active: "…", done: "✓", fail: "✗"};
 
@@ -107,13 +120,54 @@ async function buildFiles(draft, slug, gh) {
   return {path, writes, deletes, renamed};
 }
 
-function problemsWith(draft) {
+/** What the owner must fix before publishing (`problems`) and what they should
+ *  know (`warnings`). */
+function reviewOf(draft) {
   const problems = [];
+  const warnings = [];
   if (!draft.title.trim()) problems.push("Add a title.");
   if (isBlankBody(draft.body)) problems.push("The story is empty.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date || ""))
     problems.push("Pick a valid date.");
-  return problems;
+  const pictures = checkImages(draft.body, {
+    cover: draft.cover,
+    mdx: draft.ext === ".mdx"
+  });
+  for (const {kind, line, message} of pictures) {
+    if (kind === "site" || kind === "draft") continue;
+    const text = `${line ? `Line ${line}` : "Cover"}: ${message}.`;
+    if (kind === "https" || kind === "wikilink") warnings.push(text);
+    else problems.push(`${text} Remove it and add the picture again.`);
+  }
+  return {
+    problems,
+    warnings,
+    // the visual editor shows no line numbers
+    linesNote: pictures.some(p => p.line && p.message && p.kind !== "draft")
+      ? "Line numbers count in Markdown mode (button “Markdown”)."
+      : ""
+  };
+}
+
+/** Pictures the story takes from the site (/img/...) must be there: a missing
+ *  one would stop the build of the whole site (tools/check-posts.js). */
+async function assertPicturesExist(draft, gh) {
+  const pictures = checkImages(draft.body, {
+    cover: draft.cover,
+    mdx: draft.ext === ".mdx"
+  }).filter(p => p.kind === "site");
+  if (!pictures.length) return;
+  const files = new Set((await gh.listTree("public/img")).map(f => f.path));
+  const missing = pictures.filter(({url}) => {
+    const file = `public${url.split(/[?#]/)[0]}`;
+    return !files.has(file) && !files.has(decodePath(file));
+  });
+  if (missing.length)
+    throw new UserError(
+      `Nothing was changed: these pictures are not on the site (any more): ${missing
+        .map(({line, url}) => `${url} (${line ? `line ${line}` : "cover"})`)
+        .join(", ")}. Remove them and add the pictures again.`
+    );
 }
 
 // ---- progress list ----------------------------------------------------------------
@@ -251,8 +305,13 @@ function resultNotice(outcome, {liveUrl, verb, successText}) {
 
 // ---- publish ------------------------------------------------------------------------
 
-/** @returns {Promise<{published: boolean}>} resolves when the dialog closes */
-export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
+/** @param {() => boolean} isCurrent  false once another tab changed the story
+ *  @returns {Promise<{published: boolean}>} resolves when the dialog closes */
+export function openPublish(
+  ctx,
+  draft,
+  {onCommitted, returnFocus, isCurrent = () => true}
+) {
   return new Promise(resolve => {
     const gh = ctx.gh;
     const isEdit = draft.kind === "edit";
@@ -287,7 +346,7 @@ export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
       clear(dlg.actions);
       dlg.setTitle(isEdit ? "Update story" : "Publish story");
 
-      const problems = problemsWith(draft);
+      const {problems, warnings, linesNote} = reviewOf(draft);
       const slugInput = h("input", {
         class: "input",
         id: "slug",
@@ -376,6 +435,14 @@ export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
               problems.map(p => h("li", null, p))
             )
           : null,
+        warnings.length
+          ? h(
+              "ul",
+              {class: "notice is-warn review-warnings"},
+              warnings.map(w => h("li", null, w))
+            )
+          : null,
+        linesNote ? h("p", {class: "muted small"}, linesNote) : null,
         h(
           "label",
           {class: "field", for: "slug"},
@@ -419,7 +486,11 @@ export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
       let commitSha = null;
       let movedFrom = ""; // the old slug when this publish changed the post's link
       try {
-        const {writes, deletes, renamed} = await buildFiles(draft, slug, gh);
+        const {path, writes, deletes, renamed} = await buildFiles(
+          draft,
+          slug,
+          gh
+        );
 
         // Compare with what is on GitHub right now (one cheap directory read).
         const entries = await gh.listDir(POSTS_DIR, {missingOk: true});
@@ -444,26 +515,57 @@ export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
               `“${slug}” is an earlier link of another post, which would stop working. Choose a different slug.`
             );
         }
-        if (isEdit) {
-          const remote = entries.find(e => e.path === draft.path);
-          if (remote && remote.sha !== draft.baseSha) {
-            const overwrite = confirm(
-              "This post was changed on GitHub after you opened it here.\n\nOverwrite those changes with your version?"
-            );
-            if (!overwrite)
-              throw new UserError("Cancelled: nothing was changed.");
-          }
-        }
+        // what is on GitHub now, and what the owner knows to be there
+        let remote = entries.find(e => e.path === draft.path)?.sha ?? null;
+        let known = isEdit ? draft.baseSha : null;
+        const askIfChanged = () => {
+          if (remote === known) return;
+          const go = confirm(
+            remote
+              ? "This post was changed on GitHub after you opened it here.\n\nOverwrite those changes with your version?"
+              : "This post was deleted or renamed on GitHub after you opened it here.\n\nPublish it again?"
+          );
+          if (!go) throw new UserError("Cancelled: nothing was changed.");
+          known = remote;
+        };
+        if (isEdit) askIfChanged();
+
+        await assertPicturesExist(draft, gh);
 
         const message = `${isEdit ? "Update" : "Publish"}: ${oneLine(
           draft.title
         )}${renamed ? ` (link: ${draft.slug} → ${slug})` : ""}`;
-        const res = await gh.commitFiles({message, writes, deletes});
+        let res;
+        while (!res) {
+          assertCurrent(isCurrent);
+          // a renamed post must not land on a post that appeared meanwhile
+          const expected = renamed ? {[path]: null} : {};
+          expected[isEdit ? draft.path : path] = known;
+          try {
+            res = await gh.commitFiles({
+              message,
+              writes,
+              deletes,
+              expected
+            });
+          } catch (err) {
+            if (err.code !== "CHANGED") throw err;
+            if (err.path !== draft.path)
+              throw new UserError(
+                `A post called “${slug}” already exists. Choose a different slug.`
+              );
+            remote = err.actual; // changed since we looked: ask (again)
+            askIfChanged();
+          }
+        }
         movedFrom = renamed ? draft.slug : "";
         published = true;
+        const finished = isCurrent();
         onCommitted?.();
-        await deleteDraft(draft.id);
-        removeSyncedCopy(ctx, draft.id);
+        if (finished) {
+          await deleteDraft(draft.id);
+          removeSyncedCopy(ctx, draft.id);
+        } else dlg.body.append(h("p", {class: "notice"}, KEPT_NOTE));
 
         if (res.noChanges) {
           progress.set("commit", "done", "already up to date");
@@ -545,8 +647,13 @@ export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
 
 // ---- delete --------------------------------------------------------------------------
 
-/** @returns {Promise<{deleted: boolean}>} */
-export function openDelete(ctx, draft, {onCommitted, returnFocus}) {
+/** @param {() => boolean} isCurrent  false once another tab changed the story
+ *  @returns {Promise<{deleted: boolean}>} */
+export function openDelete(
+  ctx,
+  draft,
+  {onCommitted, returnFocus, isCurrent = () => true}
+) {
   return new Promise(resolve => {
     const gh = ctx.gh;
     const ac = new AbortController();
@@ -608,14 +715,37 @@ export function openDelete(ctx, draft, {onCommitted, returnFocus}) {
       let commitSha;
       try {
         const images = await gh.listTree(`${IMAGES_DIR}/${draft.slug}`);
-        const res = await gh.commitFiles({
-          message: `Delete: ${oneLine(draft.title || draft.slug)}`,
-          deletes: [draft.path, ...images.map(i => i.path)]
-        });
+        let res;
+        let known = draft.baseSha;
+        while (!res) {
+          assertCurrent(isCurrent);
+          try {
+            res = await gh.commitFiles({
+              message: `Delete: ${oneLine(draft.title || draft.slug)}`,
+              deletes: [draft.path, ...images.map(i => i.path)],
+              expected: known ? {[draft.path]: known} : {}
+            });
+          } catch (err) {
+            if (err.code !== "CHANGED") throw err;
+            if (!err.actual)
+              throw new UserError(
+                "This post is no longer on GitHub: it was already deleted or renamed. Nothing was changed."
+              );
+            if (
+              !confirm(
+                "This post was changed on GitHub after you opened it here.\n\nDelete it anyway?"
+              )
+            )
+              throw new UserError("Cancelled: nothing was changed.");
+            known = err.actual;
+          }
+        }
         deleted = true;
+        const finished = isCurrent();
         onCommitted?.();
+        if (!finished) dlg.body.append(h("p", {class: "notice"}, KEPT_NOTE));
         // a post deleted straight from the list may have no draft in this browser
-        if (draft.id) {
+        if (draft.id && finished) {
           await deleteDraft(draft.id);
           removeSyncedCopy(ctx, draft.id);
         }
@@ -727,7 +857,7 @@ export function openVisibility(ctx, post, hidden, {onCommitted, returnFocus}) {
       progress.set("commit", "active");
       let commitSha;
       try {
-        const {text} = await gh.readText(post.path);
+        const {text, sha} = await gh.readText(post.path);
         const next = setDraftFlag(text, hidden);
         if (next === null) {
           throw new UserError(
@@ -754,7 +884,8 @@ export function openVisibility(ctx, post, hidden, {onCommitted, returnFocus}) {
         }
         const res = await gh.commitFiles({
           message: `${verb}: ${oneLine(post.title || post.slug)}`,
-          writes: [{path: post.path, text: next}]
+          writes: [{path: post.path, text: next}],
+          expected: {[post.path]: sha}
         });
         changed = true;
         onCommitted?.();

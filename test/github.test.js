@@ -928,6 +928,45 @@ describe("commitFiles()", () => {
     });
   });
 
+  it("`expected`: commits only while the post is what the editor saw, retries included", async () => {
+    const path = "src/blog/posts/a.md";
+    for (const [title, race, actualText] of [
+      ["changed during the retry", {raceFiles: {[path]: "theirs"}}, "theirs"],
+      ["deleted during the retry", {raceFiles: {}, raceDeletes: [path]}, null]
+    ]) {
+      await withMock(async mock => {
+        const gh = client(mock, mock.tokens.write);
+        mock.seed({[path]: "v1"});
+        const {sha} = await gh.readText(path);
+        const publish = expected =>
+          gh.commitFiles({
+            message: "Update",
+            writes: [{path, text: "mine"}],
+            expected: {[path]: expected}
+          });
+        // before anything is uploaded
+        await rejectsWith(publish("0".repeat(40)), {code: "CHANGED"});
+        await rejectsWith(publish(null), {code: "CHANGED"});
+        assert.equal(mock.requestsTo("POST", /git/).length, 0);
+
+        Object.assign(mock.state, race, {raceBeforePatch: 1});
+        const err = await publish(sha).catch(e => e);
+        assert.equal(err.code, "CHANGED", title);
+        assert.equal(err.path, path);
+        const now = mock.readFile(path)?.toString() ?? null;
+        assert.equal(now, actualText, title);
+        assert.equal(err.actual === null, actualText === null);
+
+        // an unrelated push in between is no reason to stop
+        Object.assign(mock.state, {raceFiles: null, raceDeletes: []});
+        mock.state.raceBeforePatch = 1;
+        const res = await publish(err.actual);
+        assert.equal(res.retries, 1);
+        assert.equal(mock.readFile(path).toString(), "mine");
+      });
+    }
+  });
+
   it("gives up with a friendly CONFLICT after maxRetries; never force-pushes", async () => {
     await withMock(async mock => {
       const gh = client(mock, mock.tokens.write);

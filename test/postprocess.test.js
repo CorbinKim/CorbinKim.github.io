@@ -116,19 +116,14 @@ test("draft image placeholders are found and rewritten", () => {
   assert.ok(out.includes("/img/blog/old/keep.png"));
 });
 
-test("toSiteMd: block images lose the ratio alt and keep the caption", () => {
-  assert.equal(
-    toSiteMd('![1.00](/img/blog/x/a.png "Figure 1. Attention.")\n'),
-    '![](/img/blog/x/a.png "Figure 1. Attention.")\n'
-  );
-  assert.equal(
-    toSiteMd("![0.75](/img/blog/x/a.png)\n"),
-    "![](/img/blog/x/a.png)\n"
-  );
-  assert.equal(
-    toSiteMd('![1.00](/a.png "He said \\"hi\\"")'),
-    '![](/a.png "He said \\"hi\\"")\n'
-  );
+test("toSiteMd: pictures keep their alt text and caption", () => {
+  for (const md of [
+    '![A diagram](/img/blog/x/a.png "Figure 1. Attention.")\n',
+    '![](/a.png "He said \\"hi\\"")\n',
+    "![A \\[nested\\] label, 0.75](/img/blog/x/a.png#w=50)\n",
+    "![2024](/a.png)\n"
+  ])
+    assert.equal(toSiteMd(md), md);
 });
 
 test("toSiteMd: inline images with real alt text are untouched", () => {
@@ -182,7 +177,7 @@ test("end to end: Crepe-style output -> post file -> site HTML", async () => {
     "\\mathrm{softmax}(x)_i = \\frac{e^{x_i}}{\\sum_j e^{x_j}}",
     "$$",
     "",
-    '![1.00](/img/blog/__draft__/fig-1-abcd1234.png "Figure 1. Architecture.")',
+    '![](/img/blog/__draft__/fig-1-abcd1234.png "Figure 1. Architecture.")',
     "",
     "<br />",
     "",
