@@ -1,14 +1,15 @@
 // Auto-discovers every .md / .mdx file under ./posts (Vite's import.meta.glob,
 // resolved at build time — no manual index to maintain) and normalizes each
-// into { slug, Component, title, date, excerpt, tags }.
+// into { slug, body, loadBody, title, date, excerpt, tags }.
 //
 // Only the front matter is part of the page's main JavaScript (read by
 // plugins/post-frontmatter.js, the same YAML remark-mdx-frontmatter exposes as
 // the post module's `frontmatter` export): the Writing list needs nothing
 // else. Each post body is its own chunk, fetched when the post is opened
-// (`Component` is a React.lazy component: render it inside <Suspense>), so
-// the home page does not grow with every post. KaTeX's stylesheet comes with
-// the body, and only for posts that contain math (`hasMath`).
+// (`loadBody()` fetches the component and keeps it in `body`; see PostBody in
+// BlogPost.jsx), so the home page does not grow with every post. KaTeX's
+// stylesheet comes with the body, and only for posts that contain math
+// (`hasMath`).
 //
 // .md  = plain Markdown written by the /admin editor (no JSX / expressions)
 // .mdx = hand-written posts that need JSX
@@ -17,7 +18,6 @@
 // `draft: true` are hidden from the list and the /blog/:slug route in
 // production builds (shown under `vite dev`) — but note they ARE still
 // compiled (into their own chunk), so `draft` is not a privacy feature.
-import {lazy} from "react";
 
 // {default: front matter, coverImage: {width, height, srcSet} | null,
 //  hasMath: boolean}
@@ -36,11 +36,12 @@ export const posts = Object.entries(heads)
     const load = bodies[path];
     return {
       slug,
-      Component: lazy(() =>
-        Promise.all([load(), head.hasMath && loadKatexCss()]).then(
-          ([mod]) => mod
-        )
-      ),
+      body: null,
+      loadBody() {
+        return Promise.all([load(), head.hasMath && loadKatexCss()]).then(
+          ([mod]) => (this.body = mod.default)
+        );
+      },
       title: fm.title || slug,
       date: fm.date || null,
       excerpt: fm.excerpt || "",

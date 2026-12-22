@@ -1,4 +1,4 @@
-import React, {Suspense, useEffect} from "react";
+import React, {useEffect, useState} from "react";
 import {Link, useParams} from "react-router";
 import "./Blog.scss";
 import "./Extras.scss";
@@ -18,6 +18,29 @@ function formatDate(iso) {
     month: "long",
     day: "numeric"
   });
+}
+
+// The body is fetched on demand (see postRegistry.js); the placeholder keeps the
+// footer from jumping up meanwhile. Not React.lazy + <Suspense>: React 19 keeps
+// a fallback on screen for at least 300 ms, even when the body arrives sooner.
+function PostBody({post}) {
+  const [Body, setBody] = useState(() => post.body);
+  useEffect(() => {
+    if (Body) return undefined;
+    let cancelled = false;
+    post.loadBody().then(
+      body => !cancelled && setBody(() => body),
+      error =>
+        !cancelled &&
+        setBody(() => {
+          throw error; // surfaces while rendering, as React.lazy's does
+        })
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [post, Body]);
+  return Body ? <Body /> : <div className="mt-article-loading" />;
 }
 
 export default function BlogPost() {
@@ -44,8 +67,6 @@ export default function BlogPost() {
       />
     );
   }
-
-  const {Component} = post;
 
   return (
     <main className="mt mt-blog">
@@ -91,11 +112,7 @@ export default function BlogPost() {
         )}
 
         <div className="mt-article-body">
-          {/* the body is fetched on demand (see postRegistry.js); the
-              placeholder keeps the footer from jumping up meanwhile */}
-          <Suspense fallback={<div className="mt-article-loading" />}>
-            <Component />
-          </Suspense>
+          <PostBody key={post.slug} post={post} />
         </div>
       </article>
 

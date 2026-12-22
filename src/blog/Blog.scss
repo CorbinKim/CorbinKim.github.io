@@ -62,7 +62,7 @@ $article-pad: 24px; // side padding of .mt-article (narrow screens)
   }
 }
 
-// Placeholder while a post body is being fetched (BlogPost.jsx <Suspense>)
+// Placeholder while a post body is being fetched (BlogPost.jsx PostBody)
 .mt-article-loading {
   min-height: 60vh;
 }
