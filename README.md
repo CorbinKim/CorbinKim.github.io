@@ -166,6 +166,10 @@ original as fallback and their width/height. New posts get this automatically;
 encoded files are cached in `node_modules/.cache/blog-images`. Feeds keep the
 originals.
 
+The public pages carry a Content-Security-Policy (`tools/public-csp.js`):
+scripts, pictures and frames load from the site itself only, so a post that
+embeds something from another site needs that site listed there.
+
 **Comments** are off by default. To turn them on (giscus, stored as GitHub
 Discussions of this repository): enable Discussions in the repo settings,
 install <https://github.com/apps/giscus>, copy the four values from

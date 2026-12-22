@@ -20,9 +20,10 @@ import {
 } from "./plugins/math-env.js";
 import rehypeSafeUrls from "./plugins/rehype-safe-urls.js";
 import rehypeTableScroll from "./plugins/rehype-table-scroll.js";
-import {site} from "./src/data/site.js";
+import {comments, site} from "./src/data/site.js";
 import {adminCspMeta, adminPolicy} from "./tools/admin-csp.js";
 import {blogImagesPlugin, createBlogImages} from "./tools/blog-images.js";
+import {publicCspMeta, publicPolicy} from "./tools/public-csp.js";
 import {siteFeeds} from "./tools/site-feeds.js";
 
 // GitHub Pages answers /admin with a 301 to /admin/ (it is a directory with an
@@ -74,6 +75,7 @@ export default defineConfig({
   plugins: [
     adminTrailingSlash(),
     adminCspMeta(adminPolicy()),
+    publicCspMeta(publicPolicy({giscus: Boolean(comments)})),
     // `?frontmatter` imports: a post's front matter without its body, for the
     // Writing list (src/blog/postRegistry.js)
     postFrontmatter({images: blogImages}),
