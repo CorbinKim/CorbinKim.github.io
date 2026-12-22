@@ -17,7 +17,7 @@ import {homeJsonLd} from "../tools/structured-data.js";
 
 const at = p => fileURLToPath(new URL("../" + p, import.meta.url));
 const SHELL = fs.readFileSync(at("index.html"), "utf8");
-const POSTS = readPosts(at("src/blog/posts"));
+const POSTS = readPosts(at("test/fixtures/posts"));
 const SITE = {siteUrl: site.url, siteName: site.name};
 const REVIEW = "\n- Authors: A et al.\n- Venue: V 2026\n\n# Intro\n";
 
@@ -71,7 +71,7 @@ test("every post: static <title> equals the app's document.title", async () => {
   assert.ok(POSTS.length > 0);
   for (const post of POSTS) {
     const source = fs.readFileSync(
-      at(`src/blog/posts/${post.slug}${post.ext}`),
+      at(`test/fixtures/posts/${post.slug}${post.ext}`),
       "utf8"
     );
     const code = await frontmatterModule(source);

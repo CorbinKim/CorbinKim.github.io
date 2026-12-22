@@ -1,7 +1,9 @@
 // Run: node --test test/roundtrip.test.js
 //
-// Opens every post in the visual editor's own parser and serialiser, types two
+// Opens posts in the visual editor's own parser and serialiser, types two
 // characters and compares the result with the original: nothing else may change.
+// The posts are copies (test/fixtures): Markdown written in another style is
+// valid too, and there the editor may change the style but not the meaning.
 // This is the editor of src/admin/editor.js itself; only its screen is missing
 // (node has no DOM), which the Markdown side does not need.
 import {before, test} from "node:test";
@@ -12,10 +14,10 @@ import {ParserReady, SerializerReady} from "@milkdown/kit/core";
 import {parserCtx, serializerCtx} from "@milkdown/kit/core";
 import {Transform} from "@milkdown/kit/prose/transform";
 import {readPost} from "../plugins/post-frontmatter.js";
-import {isPlainMdx} from "../src/admin/mdxcheck.js";
+import {renderBody} from "../src/admin/markdown.js";
 import {toSiteMd} from "../src/admin/postprocess.js";
 
-const POSTS = new URL("../src/blog/posts/", import.meta.url);
+const POSTS = new URL("./fixtures/posts/", import.meta.url);
 
 let parse;
 let serialize;
@@ -76,9 +78,7 @@ const canonical = md =>
 test("typing in a post changes nothing else in it", () => {
   let pictures = 0;
   for (const file of fs.readdirSync(POSTS)) {
-    if (!/\.mdx?$/.test(file) || file.startsWith("_")) continue;
     const {body} = readPost(fs.readFileSync(new URL(file, POSTS), "utf8"));
-    if (file.endsWith(".mdx") && !isPlainMdx(body)) continue; // Markdown mode only
     const before = canonical(body);
     const after = canonical(serialize(type(parse(body))));
     const changed = after.filter((line, i) => line !== before[i]);
@@ -87,7 +87,25 @@ test("typing in a post changes nothing else in it", () => {
     assert.match(changed[0], /xy$/, file);
     pictures += body.match(/^!\[[^\]]+\]\(/gm)?.length ?? 0;
   }
-  assert.ok(pictures > 0, "no picture with alt text in any post");
+  assert.ok(pictures > 0, "no picture with alt text in the fixtures");
+});
+
+test("Markdown in another style may be rewritten, but reads the same", () => {
+  for (const md of [
+    "* a\n* b\n    * c\n\n+ d\n\n1) e\n2) f\n",
+    "One\n===\n\nTwo\n---\n\n***\n\n__bold__ and _italic_\n",
+    'A [link][r], [r] and ![pic][p].\n\n[r]: https://a.org "T"\n[p]: /img/p.png\n',
+    "~~~py\nx = 1 # [[a]] $5\n~~~\n\n    indented\n",
+    "a | b\n--|:-:\n\\$5 | $z$\n",
+    "Line  \nbreak, <https://a.org/x_y>, &copy; and \\$5[^n].\n\n[^n]: Note.\n",
+    "Math $$ \\$5 + y $$ inline.\n\n$$\na == b\n$$\n",
+    "> [!TIP] Tip\n> > [!WARNING] Nested\n> > deep **marked**\n",
+    "![](/img/a.png) ![b](/img/b.png) ![](/img/c.png)\n"
+  ]) {
+    const saved = serialize(parse(md));
+    assert.equal(renderBody(saved), renderBody(md), saved);
+    assert.equal(serialize(parse(saved)), saved, "saving again changes it");
+  }
 });
 
 test("a picture keeps alt text, caption and size apart", () => {

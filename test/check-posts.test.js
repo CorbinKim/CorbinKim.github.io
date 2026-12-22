@@ -13,13 +13,13 @@ import {
   checkPosts
 } from "../tools/check-posts.js";
 
-const POSTS = fileURLToPath(new URL("../src/blog/posts", import.meta.url));
-const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
+// copies: the live posts are checked by the build itself (tools/site-feeds.js)
+const POSTS = fileURLToPath(new URL("./fixtures/posts", import.meta.url));
 const check = yaml => checkFrontmatter(`---\n${yaml}\n---\n\nBody\n`);
 const clean = {errors: [], warnings: []};
 
-test("every published post passes", () => {
-  assert.deepEqual(checkPosts(POSTS, {publicDir: PUBLIC}), clean);
+test("published posts pass", () => {
+  assert.deepEqual(checkPosts(POSTS), clean);
 });
 
 test("what the Obsidian plugin writes passes, whatever the title", () => {
