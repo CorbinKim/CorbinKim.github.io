@@ -286,7 +286,12 @@ test("searchIndex carries searchable plain text", () => {
     "title"
   ]);
   assert.match(idx[0].text, /Body with/);
-  assert.ok(searchIndex(readPosts(fixture()), 10)[0].text.length <= 10);
+});
+
+test("searchIndex: the end of a long post is searchable too", () => {
+  const [post] = readPosts(fixture());
+  const body = "word ".repeat(20000) + "needle";
+  assert.match(searchIndex([{...post, body}])[0].text, /needle$/);
 });
 
 test("renderFeedBody turns site-relative URLs into absolute ones", () => {

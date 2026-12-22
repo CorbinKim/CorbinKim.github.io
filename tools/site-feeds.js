@@ -629,14 +629,14 @@ ${urls.join("\n")}
 `;
 }
 
-export function searchIndex(posts, maxText = 6000) {
+export function searchIndex(posts) {
   return posts.map(p => ({
     slug: p.slug,
     title: p.title,
     excerpt: p.excerpt,
     tags: p.tags,
     date: p.date,
-    text: plainText(p.body).slice(0, maxText)
+    text: plainText(p.body) // all of it: a cut would hide the rest from the search
   }));
 }
 
