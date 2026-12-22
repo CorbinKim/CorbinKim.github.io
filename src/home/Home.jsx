@@ -174,7 +174,7 @@ export default function Home() {
                   )}
                 </div>
                 <span className="mt-pub-meta">
-                  {p.authors}. <em>{p.venue}</em>
+                  {p.authors.replace(/\.$/, "")}. <em>{p.venue}</em>
                   {p.year ? ", " + p.year : ""}.
                 </span>
                 {p.links && p.links.length > 0 && (

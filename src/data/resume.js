@@ -67,7 +67,7 @@ export const publications = [
     authors:
       "G. Kim, D. Ron, S. Singh, S. Moogi, P. Gajjar, V. V. N. K. S. R. Koduri, E. K. Hong, V. K. Shah",
     year: "2026",
-    status: "Accepted",
+    status: "Presented",
     statusTone: "success",
     links: [{label: "arXiv", href: "https://arxiv.org/abs/2606.19821"}]
   },
@@ -76,7 +76,7 @@ export const publications = [
       "Green Intelligence: Traffic Forecasting Using O-RAN AI/ML Framework",
     venue:
       "Proc. 16th Int. Conf. on Ubiquitous and Future Networks (ICUFN), Lisbon",
-    authors: "G. Kim, S. J. Lee, E. K. Hong",
+    authors: "Geon Kim et al.",
     year: "2025",
     status: "Published",
     statusTone: "success",
