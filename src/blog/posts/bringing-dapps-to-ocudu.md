@@ -58,23 +58,23 @@ The E3Controller runs as a separate process alongside the OCUDU gNB. It manages 
 
 Two jbpf IPC mechanisms connect the processes. Shared memory carries data extracted from the gNB to the controller, while an LCM IPC socket lets the controller load and unload codelets in the running gNB. This boundary is intended to let E3 components evolve without placing their protocol logic in OCUDU's core processing code.
 
-When a dApp subscribes, the controller loads the codelet for the requested servicve model. Each time the corresponding hook fires, the codelet extracts data and writes it to a jbpf output channel identified by a `stream_id`. The controller reads the data from shared memory, constructs an E3 indication, and delivers it to the subscriber. It unloads the codelet when the last subscriber leaves.
+When a dApp subscribes, the controller loads the codelet for the requested service model. Each time the corresponding hook fires, the codelet extracts data and writes it to a jbpf output channel identified by a `stream_id`. The controller reads the data from shared memory, constructs an E3 indication, and delivers it to the subscriber. It unloads the codelet when the last subscriber leaves.
 
 ## Dispatcher and Three-Stage Pipeline
 
 The controller's data path has three stages - poll, worker, and publisher - each running on a dedicated thread. In the poll stage, `JbpfDispatcher` uses the buffer's `stream_id` to route it to the appropriate pipeline. The dispatcher does only this lightweight routing; it leaves payload processing to the worker.
 
-The **worker** drains its pipeline queue and performs the processing required by the service model. For Spectrum, it decompressed and remaps fronthaul sections. For L1, it validates shared-memory descriptors and fills in the Indication; the controller does not process the I/Q samples themselves on that path. Finally, the **publisher** serializes the outer E3AP message as ASN.1 APER or JSON and transmits it over ZMQ.
+The **worker** drains its pipeline queue and performs the processing required by the service model. For Spectrum, it decompresses and remaps fronthaul sections. For L1, it validates shared-memory descriptors and fills in the Indication; the controller does not process the I/Q samples themselves on that path. Finally, the **publisher** serializes the outer E3AP message as ASN.1 APER or JSON and transmits it over ZMQ.
 
-The dispatcher normally releasees as a jbpf buffer immediately after routing it. For a large payload, it can instead transfer buffer ownership to the worker, which releases it after all subscribed service models have consumed the data. This avoids an additional payload copy during delivery.
+The dispatcher normally releases a jbpf buffer immediately after routing it. For a large payload, it can instead transfer buffer ownership to the worker, which releases it after all subscribed service models have consumed the data. This avoids an additional payload copy during delivery.
 
 ## Service Models: Spectrum and L1
 
 **Spectrum and L1 observe the same uplink I/Q stream at different points** in the gNB processing pipeline. A service model loads its codelet when the first dApp subscribes and removes it when the last subscription ends. 
 
-**Spectrum operates before upper-PHY decompression, at the fronthaul U-Plane uplink hook.** For each received frontaul section, it codelet extracts metadata such as the frame, slot, symbol, and PRB range, together with the compressed I/Q payload. The controller's worker decompresses the section into int16 I/Q samples, maps subcarriers to FFT bins, and encodes an indication containing the processed data.
+**Spectrum operates before upper-PHY decompression, at the fronthaul U-Plane uplink hook.** For each received fronthaul section, its codelet extracts metadata such as the frame, slot, symbol, and PRB range, together with the compressed I/Q payload. The controller's worker decompresses the section into int16 I/Q samples, maps subcarriers to FFT bins, and encodes an indication containing the processed data.
 
-**L1 operates after decompression, once the gNB has assembled a slot's resource grid.** It hook fires on the final symbol of each slot and gives the codelet read-only access to the completed grid. Because this payload is much larger, L1 places the samples in shared memory and puts only a reference to the slot in the E3 indication. Multiple dApps can then access the same stored samples without the payload being encoded separately into each indication. 
+**L1 operates after decompression, once the gNB has assembled a slot's resource grid.** Its hook fires on the final symbol of each slot and gives the codelet read-only access to the completed grid. Because this payload is much larger, L1 places the samples in shared memory and puts only a reference to the slot in the E3 indication. Multiple dApps can then access the same stored samples without the payload being encoded separately into each indication. 
 
 | **Aspect**       | **Spectrum SM**                           | **L1 SM**                                                      |
 | :--------------- | :---------------------------------------- | :------------------------------------------------------------- |
@@ -86,11 +86,11 @@ The dispatcher normally releasees as a jbpf buffer immediately after routing it.
 
 A native jbpf helper converts the resource grid from bf16 to the fp16 row format required by the dApp and writes it to shared memory in **one copy**. The jbpf output channel carries only an approximately **64-byte descriptor** identifying the stored data. Thus, the L1 design avoids repeatedly carrying the large I/Q payload through the jbpf output channel and E3 messages; it does still copy the samples into shared memory.
 
-## Subscriptions and Data Disribution
+## Subscriptions and Data Distribution
 
 ![Sequence diagram of a dApp subscription: subscribe, data path loop, and unsubscribe](/img/blog/bringing-dapps-to-ocudu/image-58f2feed.png)
 
-A subscription follows three phases: the controller loads the appropriate codelet and acknowledges the request; the codelet produces data that the controller sends as E3 Indications; and the controller unloads the codelet when the last subscriber unscribes.
+A subscription follows three phases: the controller loads the appropriate codelet and acknowledges the request; the codelet produces data that the controller sends as E3 Indications; and the controller unloads the codelet when the last subscriber unsubscribes.
 
 The authors consider two separate scaling dimensions: **many dApps subscribing to one RAN function and one dApp subscribing to many RAN functions.** In the first case, the codelet captures each sample once and the worker processes it once, regardless of subscriber count. Distribution to subscribers is the part that grows with that count; its cost depends on whether the service model sends a payload or a reference to shared data.
 

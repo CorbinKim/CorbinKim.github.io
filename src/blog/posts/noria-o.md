@@ -12,7 +12,7 @@ cover: "/img/blog/noria-o/screenshot-2026-11-17-at-12-29-25-am-0f31d118.png"
 
 # 1. Research Problem
 
-&#x20; Diagnosing an incident in a large ICT system requires more than identifying the device that raised an alarm. Operators may also need to know which services depend on that device, what other events occurred, whether a recent change could be relevant, and who is responsible for the affected resources. This information is often distributed across different technologies, management systems, and teams.
+Diagnosing an incident in a large ICT system requires more than identifying the device that raised an alarm. Operators may also need to know which services depend on that device, what other events occurred, whether a recent change could be relevant, and who is responsible for the affected resources. This information is often distributed across different technologies, management systems, and teams.
 
 Existing semantic models cover parts of this domain, but the authors identify a gap in representing detailed network topology together with network activity and day-to-day operations. They propose **NORIA-O** to describe infrastructure, events, incidents, and operational actions within a shared semantic model.
 
@@ -77,7 +77,7 @@ This design makes the event's **origin**, **meaning**, and **relationships** ava
 
 A **TroubleTicket** is a record used to track an issue and coordinate restoration work; it is not itself the event that occurred. Corrective actions can be recorded as **TroubleTicketNote** instances linked to the parent ticket. The model can also connect an action to its responsible agent and to digital traces, such as a login or configuration-change EventRecord.
 
-The authors include properties for grouping tickets, categorizing problems, and relating corrective actions to a more general **OperationPlan**. A **ChangeRequest** records\*\*\*\* scheduled changes. By relating changes to affected resources and applications and to their start and end times, the model supports investigation of a potential causal connection between a change and a subsequent trouble ticket.
+The authors include properties for grouping tickets, categorizing problems, and relating corrective actions to a more general **OperationPlan**. A **ChangeRequest** records scheduled changes. By relating changes to affected resources and applications and to their start and end times, the model supports investigation of a potential causal connection between a change and a subsequent trouble ticket.
 
 ## 3.4 Agents, Teams, and Organizations
 

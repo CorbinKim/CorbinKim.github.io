@@ -68,6 +68,17 @@ test("readPosts: newest first, drafts / underscore / unparsable files left out",
   assert.equal(readPosts("/nonexistent/dir").length, 0);
 });
 
+test("readPosts: a post is not lost to an unusual character in its title", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "posts-"));
+  // U+2028 comes along when a title is pasted from a PDF
+  fs.writeFileSync(
+    path.join(dir, "p.md"),
+    '\ufeff---\r\ntitle: "A\u2028B"\r\n---\r\n\r\nBody\r\n'
+  );
+  const [post] = readPosts(dir);
+  assert.deepEqual([post.title, post.body], ["A\u2028B", "Body\n"]);
+});
+
 test("plainText: no markup, math value kept, mdx import lines dropped", () => {
   const posts = readPosts(fixture());
   assert.match(
@@ -286,7 +297,12 @@ test("searchIndex carries searchable plain text", () => {
     "title"
   ]);
   assert.match(idx[0].text, /Body with/);
-  assert.ok(searchIndex(readPosts(fixture()), 10)[0].text.length <= 10);
+});
+
+test("searchIndex: the end of a long post is searchable too", () => {
+  const [post] = readPosts(fixture());
+  const body = "word ".repeat(20000) + "needle";
+  assert.match(searchIndex([{...post, body}])[0].text, /needle$/);
 });
 
 test("renderFeedBody turns site-relative URLs into absolute ones", () => {
@@ -525,6 +541,17 @@ test("withNoscript replaces the shell's <noscript>, or adds one", () => {
     '<img alt="</noscript><script>x()</script>">'
   );
   assert.equal((evil.match(/<\/noscript/gi) || []).length, 1);
+});
+
+test("one <h1> per post page: the body's headings start at <h2>", () => {
+  const body = "# One\n\n## Two\n\n# Three[^1]\n\n[^1]: note\n";
+  const post = {slug: "p", ext: ".md", title: "T", tags: [], body};
+  const page = articleNoscript(post, {siteName: "Corbin Kim"});
+  assert.deepEqual(page.match(/<h\d/g), ["<h1", "<h2", "<h3", "<h2", "<h2"]);
+  assert.match(page, /<h2 class="sr-only" id="footnote-label">/);
+  assert.match(page, /href="#user-content-fn-1" id="user-content-fnref-1"/);
+  const feed = renderFeedBody(body, SITE.siteUrl);
+  assert.deepEqual(feed.match(/<h\d/g), ["<h2", "<h3", "<h2", "<h2"]);
 });
 
 test("articleNoscript: the post rendered (math as MathML, tables in a scroll box)", () => {

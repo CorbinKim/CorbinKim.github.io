@@ -63,7 +63,7 @@ $font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
 
 @media (max-width: 640px) {
   .mt-writing-card.has-cover {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); // not wider for a long word
 
     > .mt-writing-thumb {
       grid-column: 1;

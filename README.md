@@ -23,7 +23,8 @@ npm run preview    # preview the production build
 
 All copy lives in plain data modules — no component edits needed:
 
-- `src/data/site.js` — name, role, tagline, social links, Medium handle
+- `src/data/site.js` — name, role, tagline, social links,
+  comments, research interests
 - `src/data/resume.js` — timeline, awards, publications
 - `src/data/projects.js` — selected projects
 
@@ -192,10 +193,16 @@ cover: "/img/blog/my-post/cover.png" # optional
 is hidden from the list and the `/blog/:slug` route, but it is still compiled
 into the public bundle and visible in the public repo: it is not private.
 
+The build checks every post's front matter (`tools/check-posts.js`) and stops
+with the file name and what to write instead when `draft` is not a plain
+`true`/`false`, a date does not exist, values are nested, or a `.md` and a
+`.mdx` have the same name. The site that is online stays as it was.
+
 ### Developing the editor
 
 ```bash
 npm test                         # unit tests (node:test)
+npm run build && npm run smoke   # open the built pages in headless Chrome
 node test/mock-github-server.js 8787   # local mock of the GitHub API
 VITE_ADMIN_API_BASE=http://127.0.0.1:8787 npm run dev   # point /admin/ at it
 ```

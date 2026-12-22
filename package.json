@@ -21,6 +21,7 @@
     "preview": "vite preview",
     "build:admin": "vite build --config vite.admin.config.js",
     "preview:admin": "vite preview --config vite.admin.config.js",
+    "smoke": "node tools/smoke.mjs",
     "test": "node --test \"test/*.test.js\"",
     "format": "prettier --write \"./**/*.{js,jsx,css,json,scss}\"",
     "check-format": "prettier -c \"./**/*.{js,jsx,css,json,scss}\""

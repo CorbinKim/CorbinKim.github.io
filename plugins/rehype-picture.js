@@ -2,7 +2,7 @@
 //
 //   <img src="/img/blog/<slug>/fig.png" alt="" loading="lazy">
 //     -> <picture>
-//          <source type="image/webp" srcset="/img/blog/<slug>/fig.720w.webp 720w, ..." sizes="...">
+//          <source type="image/webp" srcset="/img/blog/<slug>/fig.png.720w.webp 720w, ..." sizes="...">
 //          <img src="/img/blog/<slug>/fig.png" alt="" loading="lazy" width="1528" height="1006">
 //        </picture>
 //

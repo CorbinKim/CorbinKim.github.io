@@ -36,7 +36,7 @@ The baseline system retrieves relevant time series, narrows them to pertinent co
 | Selected time-series evidence | **Time Series Coverage Score (TSCS)** | Did it select the right series and relevant periods?                       |
 | Written justification         | **Ev2R** and METEOR                   | How well does its explanation align with a human reference justification?  |
 
-These scores should be interpreted separately: a correct verdict dose not establish that the model used the right evidence or explained its decision accurately. This is the motivation for examining the paper's evaluation metrics individually.
+These scores should be interpreted separately: a correct verdict does not establish that the model used the right evidence or explained its decision accurately. This is the motivation for examining the paper's evaluation metrics individually.
 
 # 4. Evaluation Metrics
 
@@ -108,7 +108,6 @@ Ev2R is reference-based in this application. Its score measures alignment with a
 ## 4.4 METEOR: a comparison metric
 
 The paper also reports METEOR for justifications as a measure of surface-level lexical overlap with the reference text.
-15
 The authors argue that this overlap is less informative about factual adequacy than atomic-fact comparison: Llama-3.1-8B and GPT-5.2 have relatively similar METEOR scores, 27.64 and 26.14, but markedly different Ev2R scores, 25.07 and 46.51.
 
 # 5. Evaluation Results

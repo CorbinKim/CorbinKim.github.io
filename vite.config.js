@@ -7,6 +7,8 @@ import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
+import rehypeBodyHeadings from "./plugins/rehype-body-headings.js";
+import rehypeEquationFocus from "./plugins/rehype-equation-focus.js";
 import rehypeFigure from "./plugins/rehype-figure.js";
 import rehypePicture from "./plugins/rehype-picture.js";
 import postFrontmatter from "./plugins/post-frontmatter.js";
@@ -112,7 +114,9 @@ export default defineConfig({
         ],
         rehypePlugins: [
           rehypeSafeUrls,
+          rehypeBodyHeadings,
           [rehypeKatex, katexOptions],
+          rehypeEquationFocus,
           rehypeFigure,
           rehypeTableScroll,
           // <picture> with the WebP copies, width/height

@@ -1,5 +1,6 @@
 // Markdown -> HTML with the SAME transforms the site applies to .md posts
-// (vite.config.js: remark-math, remark-gfm, rehype-safe-urls, rehype-katex,
+// (vite.config.js: remark-math, remark-gfm, rehype-safe-urls,
+// rehype-body-headings (Blog.scss sizes the shifted levels), rehype-katex,
 // rehype-figure, rehype-table-scroll), for the editor's live preview. No MDX and no eval: raw HTML in
 // the Markdown is dropped, exactly like an .md post on the site, and nothing
 // here needs 'unsafe-eval' (the editor page has a strict CSP).
@@ -10,6 +11,7 @@ import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import {unified} from "unified";
+import rehypeBodyHeadings from "../../plugins/rehype-body-headings.js";
 import rehypeFigure from "../../plugins/rehype-figure.js";
 import {
   katexOptions,
@@ -47,6 +49,7 @@ const processor = unified()
   .use(remarkRehype)
   .use(rehypeAlignToStyle)
   .use(rehypeSafeUrls)
+  .use(rehypeBodyHeadings)
   .use(rehypeKatex, {...katexOptions, strict: "ignore", throwOnError: false})
   .use(rehypeFigure)
   .use(rehypeTableScroll)
