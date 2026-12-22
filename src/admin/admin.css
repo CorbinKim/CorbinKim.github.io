@@ -823,6 +823,34 @@ textarea.source:focus {
   gap: 2px;
 }
 
+.tb-picture {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.tb-alt-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-right: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.tb-alt {
+  width: 19rem;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 14px;
+  border-radius: 0;
+}
+.tb-alt:focus {
+  outline: 2px solid var(--navy);
+  outline-offset: -1px;
+}
 /* callout kind menu (reuses the table picker's popover box) */
 .tb-menu {
   display: grid;

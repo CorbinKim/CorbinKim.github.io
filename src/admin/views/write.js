@@ -291,13 +291,17 @@ export async function writeView(ctx, id) {
       let added = 0;
       for (const file of files) {
         try {
-          editor?.commands.image(await addImage(file));
+          // one picture: stay on it, so its alt text can be typed right away
+          editor?.commands.image(await addImage(file), {
+            select: files.length === 1
+          });
           added++;
         } catch {
           // addImage already told the owner why this file was refused
         }
       }
       editor?.focus();
+      if (added && files.length === 1) toolbar.describePicture();
       if (added) pictureHint();
     }
   });
@@ -320,7 +324,7 @@ export async function writeView(ctx, id) {
       // ignore
     }
     ctx.toast(
-      "Picture added. Hover it and drag a corner to resize, or click it for size and alignment.",
+      "Picture added. Hover it and drag a corner to resize, or click it for alt text, size and alignment.",
       "hint",
       7000
     );

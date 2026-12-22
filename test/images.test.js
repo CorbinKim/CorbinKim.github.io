@@ -225,8 +225,8 @@ test("toSiteMd keeps an indented <br /> line and removes the column-0 one", () =
 });
 
 test("toSiteMd drops an image block that never got an image", () => {
-  assert.equal(toSiteMd("a\n\n![1.00]()\n\nb\n"), "a\n\nb\n");
+  assert.equal(toSiteMd("a\n\n![A \\] label]()\n\nb\n"), "a\n\nb\n");
   assert.equal(toSiteMd("![]()\n"), "\n");
-  assert.ok(isBlankBody("![1.00]()\n"));
+  assert.ok(isBlankBody("![1.00]()\n\n![Label]()\n"));
   assert.ok(!isBlankBody("![1.00](/a.png)\n"));
 });

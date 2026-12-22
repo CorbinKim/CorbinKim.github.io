@@ -142,16 +142,13 @@ export function finalizeBody(md, slug) {
 
 // ---- Markdown ------------------------------------------------------------------
 
-// Crepe serialises a block image as `![<height ratio>](<src> "<caption>")`: the
-// alt slot holds a number (useless as alt text), the caption is the title.
-const IMAGE_BLOCK =
-  /^!\[(\d+(?:\.\d+)?)\]\(([^)\s]+)(?:\s+"((?:[^"\\]|\\.)*)")?\)$/;
-
-const EMPTY_IMAGE = /^!\[[\d.]*\]\(\s*\)$/;
+// an image block that never received a picture: `![]()`
+const EMPTY_IMAGE = /^!\[(?:[^\]\\]|\\.)*\]\(\s*\)$/;
 
 /** Crepe's Markdown -> the Markdown the site's pipeline expects.
- *  - block images become `![](src "caption")` (plugins/rehype-figure.js turns
- *    that into <figure><figcaption>)
+ *  - pictures are left as they are, `![alt](src "caption")` (see imageblock.js;
+ *    plugins/rehype-figure.js turns that into <figure><figcaption>), except
+ *    empty blocks, which are removed
  *  - an empty paragraph (Enter pressed twice) is written as `<br />` by Crepe;
  *    plain .md drops raw HTML, so remove it
  *  Code fences and $$ math blocks are never touched. */
@@ -183,15 +180,8 @@ export function toSiteMd(md) {
       if (lines[i + 1] !== undefined && lines[i + 1].trim() === "") i++;
       continue;
     }
-    // an image block that never received an image: `![1.00]()`
     if (EMPTY_IMAGE.test(line)) {
       if (lines[i + 1] !== undefined && lines[i + 1].trim() === "") i++;
-      continue;
-    }
-    const m = line.match(IMAGE_BLOCK);
-    if (m) {
-      const [, , src, caption] = m;
-      out.push(caption ? `![](${src} "${caption}")` : `![](${src})`);
       continue;
     }
     out.push(line);
@@ -203,7 +193,9 @@ export function toSiteMd(md) {
 export function isBlankBody(md) {
   return !String(md)
     .replace(/<br\s*\/?>/g, "")
-    .replace(/^!\[[\d.]*\]\(\s*\)$/gm, "")
+    .split("\n")
+    .filter(line => !EMPTY_IMAGE.test(line))
+    .join("\n")
     .trim();
 }
 

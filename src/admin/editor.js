@@ -40,7 +40,7 @@ import {
   strikethroughSchema,
   toggleStrikethroughCommand
 } from "@milkdown/kit/preset/gfm";
-import {Plugin, TextSelection} from "@milkdown/kit/prose/state";
+import {NodeSelection, Plugin, TextSelection} from "@milkdown/kit/prose/state";
 import {lift, wrapIn} from "@milkdown/kit/prose/commands";
 import {Decoration, DecorationSet} from "@milkdown/kit/prose/view";
 import {$prose, replaceAll} from "@milkdown/kit/utils";
@@ -49,6 +49,7 @@ import "@milkdown/crepe/theme/frame.css";
 import {blockPlugins, calloutSchema, toggleSchema} from "./blocks.js";
 import {footnotePlugin, insertFootnote} from "./footnotes.js";
 import {mathEnvironments} from "./mathenv.js";
+import {imageBlockWithAlt} from "./imageblock.js";
 import {pictureResize} from "./imageresize.js";
 import {editorStyle, joinImageSrc, splitImageSrc} from "./imageopts.js";
 import {katexOptions} from "../../plugins/math-env.js";
@@ -57,6 +58,9 @@ import "./editor.css";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /**
+ * Crepe with everything this site adds, not started yet. (Apart from
+ * createEditor so that test/roundtrip.test.js can run its Markdown side
+ * without a browser.)
  * @param {object} o
  * @param {HTMLElement} o.root
  * @param {string} o.markdown            initial body
@@ -65,7 +69,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
  *        store in the Markdown (a placeholder path, see config.js)
  * @param {(src: string) => string} o.previewUrl  display-only src -> blob: URL
  */
-export async function createEditor({
+export function buildCrepe({
   root,
   markdown,
   onChange,
@@ -180,6 +184,9 @@ export async function createEditor({
     )
   );
 
+  // pictures keep their alt text (imageblock.js)
+  crepe.editor.use(imageBlockWithAlt);
+
   // callout boxes and collapsible blocks (blocks.js), footnote numbering (footnotes.js)
   crepe.editor.use(blockPlugins);
   crepe.editor.use(footnotePlugin);
@@ -238,6 +245,13 @@ export async function createEditor({
     listener.markdownUpdated((_ctx, md) => onChange?.(md));
   });
 
+  return {crepe, selectionListeners};
+}
+
+/** The running editor: see buildCrepe for the options. */
+export async function createEditor(options) {
+  const {root} = options;
+  const {crepe, selectionListeners} = buildCrepe(options);
   await crepe.create();
 
   const run = fn => crepe.editor.action(fn);
@@ -419,24 +433,57 @@ export async function createEditor({
         );
       }),
 
+    /** Alt text (the description for screen readers) of the selected picture. */
+    imageAlt: alt =>
+      run(ctx => {
+        const view = ctx.get(editorViewCtx);
+        const {selection} = view.state;
+        if (selection.node?.type.name !== "image-block") return;
+        view.dispatch(
+          view.state.tr.setNodeAttribute(selection.from, "alt", alt)
+        );
+      }),
+
+    /** Leave the selected picture: the caret goes to the text below it. */
+    leaveImage: () =>
+      run(ctx => {
+        const view = ctx.get(editorViewCtx);
+        const {doc, selection, tr} = view.state;
+        view.dispatch(
+          tr
+            .setSelection(TextSelection.near(doc.resolve(selection.to)))
+            .scrollIntoView()
+        );
+      }),
+
     /** an image block for `src` (a placeholder path, see config.js); the caret
-     *  moves to a paragraph below it */
-    image: src =>
+     *  moves to a paragraph below it, or with `select` the picture stays
+     *  selected (so that its alt text can be typed) */
+    image: (src, {select = false} = {}) =>
       run(ctx => {
         const view = ctx.get(editorViewCtx);
         ctx.get(commandsCtx).call(addBlockTypeCommand.key, {
           nodeType: imageBlockSchema.type(ctx),
           attrs: {src}
         });
-        // The new image is the selected node. Another insert (several files at
-        // once) or typing would replace it, so continue in a paragraph after it.
+        // The new image may be the selected node. Another insert (several files
+        // at once) or typing would replace it, so continue in a paragraph after it.
         const {state} = view;
         const {$to} = state.selection;
+        let picture = -1; // where it went: at the caret or just before it
+        state.doc.nodesBetween(0, $to.pos, (node, pos) => {
+          if (node.type.name === "image-block" && node.attrs.src === src)
+            picture = pos;
+        });
         const paragraph = paragraphSchema.type(ctx);
         let tr = state.tr;
         if (!($to.nodeAfter && $to.nodeAfter.type === paragraph))
           tr = tr.insert($to.pos, paragraph.create());
-        tr = tr.setSelection(TextSelection.near(tr.doc.resolve($to.pos + 1)));
+        tr = tr.setSelection(
+          select && picture >= 0
+            ? NodeSelection.create(tr.doc, picture)
+            : TextSelection.near(tr.doc.resolve($to.pos + 1))
+        );
         view.dispatch(tr.scrollIntoView());
       })
   };
@@ -464,9 +511,10 @@ export async function createEditor({
           // the selected picture's options, or null when no picture is selected
           image:
             selection.node?.type.name === "image-block"
-              ? (({w, align}) => ({w, align}))(
-                  splitImageSrc(selection.node.attrs.src)
-                )
+              ? {
+                  ...splitImageSrc(selection.node.attrs.src),
+                  alt: selection.node.attrs.alt
+                }
               : null
         };
       }),

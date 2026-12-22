@@ -2,7 +2,7 @@
 // syntax. Every button calls a command of the editor wrapper (editor.js), which
 // is the same command the slash menu and the keyboard shortcuts run, so the
 // Markdown that results is exactly what typing the syntax would produce.
-import {h} from "./dom.js";
+import {h, isImeEnter} from "./dom.js";
 import {SIZES} from "./imageopts.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -361,10 +361,33 @@ export function createToolbar({insertImages}) {
       }
     })
   );
+  // What the picture shows, for readers who cannot see it. Every keystroke goes
+  // into the document, so nothing is lost when the tab closes.
+  const altInput = h("input", {
+    type: "text",
+    class: "tb-alt",
+    placeholder: "Describe the picture",
+    title: "Read aloud to people who cannot see the picture; not shown",
+    autocomplete: "off",
+    disabled: true,
+    oninput: () => editor?.commands.imageAlt(altInput.value),
+    onkeydown: e => {
+      if ((e.key !== "Enter" && e.key !== "Escape") || isImeEnter(e)) return;
+      e.preventDefault();
+      if (!editor) return;
+      editor.commands.leaveImage();
+      editor.focus();
+    }
+  });
   const imageGroup = h(
     "span",
-    {class: "tb-group hidden", "aria-label": "Selected picture"},
+    {
+      class: "tb-group tb-picture hidden",
+      role: "group",
+      "aria-label": "Selected picture"
+    },
     h("span", {class: "tb-sep", "aria-hidden": "true"}),
+    h("label", {class: "tb-alt-field"}, "Alt text", altInput),
     sizeSelect,
     ...ALIGN_BUTTONS,
     h("span", {class: "tb-hint"}, "or drag a corner of the picture")
@@ -504,6 +527,8 @@ export function createToolbar({insertImages}) {
     imageGroup.classList.toggle("hidden", !state.image);
     if (state.image) {
       showSize(state.image.w);
+      // never under the cursor of someone typing (or composing Korean) in it
+      if (document.activeElement !== altInput) altInput.value = state.image.alt;
       for (const a of ["left", "center", "right"])
         pressable
           .get(`align-${a}`)
@@ -516,11 +541,18 @@ export function createToolbar({insertImages}) {
     /** Enable the buttons for this editor instance. */
     attach(api) {
       editor = api;
-      for (const b of el.querySelectorAll("button, select")) b.disabled = false;
+      for (const b of el.querySelectorAll("button, select, input"))
+        b.disabled = false;
       unsubscribe = api.onSelection(() => {
         if (!frame) frame = requestAnimationFrame(refresh);
       });
       refresh();
+    },
+    /** Put the cursor in the alt text field of the selected picture. */
+    describePicture() {
+      refresh();
+      if (!imageGroup.classList.contains("hidden"))
+        altInput.focus({preventScroll: true});
     },
     destroy() {
       closePicker();
