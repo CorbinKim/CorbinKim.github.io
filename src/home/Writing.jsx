@@ -1,7 +1,11 @@
 import React, {useEffect, useMemo, useState} from "react";
-import {Link} from "react-router-dom";
+import {Link} from "react-router";
 import {posts} from "../blog/postRegistry";
+import Picture from "../blog/Picture";
 import "../blog/Extras.scss";
+
+// .mt-writing-thumb: 200px beside the text, the card's full width on phones
+const THUMB_SIZES = "(max-width: 640px) calc(100vw - 84px), 200px";
 
 /* Renders the site's own .mdx posts (see ../blog/postRegistry.js) inline
    on the portfolio, one hairline-bordered card per post so posts read as
@@ -99,11 +103,14 @@ export default function Writing() {
                 to={"/blog/" + p.slug}
               >
                 {p.cover && (
-                  <img
+                  <Picture
                     className="mt-writing-thumb"
                     src={p.cover}
+                    image={p.coverImage}
+                    sizes={THUMB_SIZES}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                   />
                 )}
                 {p.date && (

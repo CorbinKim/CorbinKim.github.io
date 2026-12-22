@@ -13,7 +13,7 @@ colors:
   fb-blue: "#1876f2"
   meta-link: "#385898"
   oculus-purple: "#a121ce"
-  success: "#31a24c"
+  success: "#24803c"
   success-bg: "#24e400"
   attention: "#f2a918"
   warning: "#f7b928"
@@ -350,6 +350,8 @@ components:
 
 ## Overview
 
+> **On this site the corners are square.** This file describes Meta's system, which the portfolio takes its colors, type scale and spacing from. By choice, buttons, tabs, badges, cards and inputs here have a border radius of 0 (`$radius-*` in `src/home/Home.scss`), and deep navy replaces cobalt. Where the text below asks for `{rounded.full}` or another rounding, use 0; only the round portrait keeps its shape.
+
 Meta's commerce surfaces (homepage, Quest configurator, Ray-Ban product detail, prescription page) read as a confident hardware merchandiser. The brand voice is photography-first: large, full-bleed product imagery dominates above-the-fold real estate, with white space and tight typographic hierarchy carrying the rest. The system has a recognizable dual-CTA pattern — a black pill-shaped primary on marketing surfaces shifting to a saturated cobalt blue ({colors.primary}) inside the buy-now flows, paired with an outlined ghost button for secondary navigation.
 
 Optimistic VF — Meta's variable display face — anchors the entire system, ranging from a 64px hero display down to a 12px caption. The face's `ss01` and `ss02` stylistic sets are switched on across every heading role, contributing to the brand's slightly humanist, friendly geometric character. Below 768px the system collapses cleanly: hero stacks, pill nav becomes a hamburger, three-up feature grids flatten to a single column, and product configurators drop their right-rail summary into a sticky bottom bar.
@@ -386,10 +388,10 @@ Optimistic VF — Meta's variable display face — anchors the entire system, ra
 - **Charcoal** ({colors.charcoal}): Tertiary body text and form-button labels.
 - **Slate** ({colors.slate}): Section-header copy and supporting microcopy.
 - **Steel** ({colors.steel}): Quieter caption text and footer link hierarchy.
-- **Stone** ({colors.stone}): Disabled or de-emphasized labels.
+- **Stone** ({colors.stone}): Disabled or de-emphasized labels. Only 3.07:1 on `{colors.canvas}`, so never for text that must be read on white (use `{colors.steel}`, 5.39:1); it does pass on the navy strip (5.76:1).
 
 ### Semantic
-- **Success** ({colors.success}): "In stock", "Free returns" affirmations.
+- **Success** ({colors.success}): "In stock", "Free returns" affirmations. Darkened from Meta's #31a24c so the white `badge-success` label meets WCAG AA (4.97:1, was 3.28:1).
 - **Attention** ({colors.attention}): Mid-priority alerts and timed callouts.
 - **Warning** ({colors.warning}): Promotional banners ("Get 25% off…") and limited-time tags.
 - **Critical** ({colors.critical}): Validation errors, destructive feedback.
@@ -615,14 +617,14 @@ The system runs predominantly flat. Elevation is reserved for two interaction la
 - Background `{colors.canvas}`, rounded `{rounded.xl}`, padding `{spacing.xxl}`, border `1px solid {colors.hairline-soft}`. Avatar circle 40px, byline in `{typography.body-sm-bold}`, quote in `{typography.body-md}`.
 
 **`footer-region`** — Dense multi-column site footer.
-- Background `{colors.canvas}`, top border `1px solid {colors.hairline-soft}`, padding `{spacing.section} {spacing.xxl}`. Six column groups with section headings in `{typography.body-sm-bold}` `{colors.ink}` and link lists in `{typography.body-sm}` `{colors.steel}`. Bottom row contains language picker, region selector, legal links in `{typography.caption}` `{colors.stone}`.
+- Background `{colors.canvas}`, top border `1px solid {colors.hairline-soft}`, padding `{spacing.section} {spacing.xxl}`. Six column groups with section headings in `{typography.body-sm-bold}` `{colors.ink}` and link lists in `{typography.body-sm}` `{colors.steel}`. Bottom row contains language picker, region selector, legal links in `{typography.caption}` `{colors.steel}` (stone is too light for 12px text on white).
 
 ## Do's and Don'ts
 
 ### Do
 - Reserve `{colors.primary}` (cobalt) for buy-now CTAs only — its visual weight is meaningful precisely because it doesn't appear on marketing pages.
 - Use `{colors.ink-button}` (black) for marketing-surface primary CTAs. Pair with `{colors.button-secondary}` ghost outline for the secondary action.
-- Apply `{rounded.full}` to every button, every category pill, every badge, every chip — buttons are NEVER squared in Meta's system.
+- Apply `{rounded.full}` to every button, every category pill, every badge, every chip in Meta's system. On this site all of them are squared (radius 0).
 - Apply `{rounded.xxxl}` to photographic product cards and `{rounded.xl}` to icon-feature tiles to maintain the visible card-hierarchy contrast.
 - Switch on `ss01, ss02` together for any Optimistic VF heading. Never one stylistic set without the other.
 - Use the 300-weight `{typography.heading-md}` for editorial subheads — it creates the brand's signature visual rhythm against the 500-weight displays.
@@ -630,7 +632,7 @@ The system runs predominantly flat. Elevation is reserved for two interaction la
 ### Don't
 - Don't use `{colors.primary}` (cobalt) for marketing-surface primary buttons — it conflicts with Meta's brand-history positioning of black-CTA-on-white-canvas marketing.
 - Don't introduce additional accent colors beyond cobalt + Oculus purple. The hardware brand is deliberately monochromatic outside its product photography.
-- Don't soften the corners of pill buttons below `{rounded.full}`. The pill is a brand signature.
+- Don't mix pills and square corners. The pill is Meta's signature; this site uses square corners (radius 0) for every button.
 - Don't run feature cards without rounding — `{rounded.xxxl}` is the minimum for any photographic surface.
 - Don't reduce `{typography.body-md}` line-height below 1.50 — the negative letter-spacing already tightens the metric and any further compression breaks legibility.
 - Don't apply heavy shadows to marketing cards. Elevation is a commerce-flow signal, not a marketing flourish.
@@ -673,7 +675,7 @@ The system runs predominantly flat. Elevation is reserved for two interaction la
 4. Add new variants as separate `components:` entries (`-pressed`, `-disabled`, `-focused`) — do not bury them inside prose.
 5. Default to `{typography.body-md}` for body and `{typography.subtitle-lg}` for emphasis. Headlines step down through `hero-display → display-lg → heading-lg → heading-md → heading-sm`.
 6. Keep `{colors.primary}` (cobalt) scarce. If it appears outside the buy-now flow on a viewport, ask whether the surface really needs to look like a checkout panel.
-7. Pill-shaped buttons (`{rounded.full}`) always; squared buttons signal "third-party widget" in this design language and should be filtered out of any work surface.
+7. Meta's buttons are always pill-shaped (`{rounded.full}`); this site's are always squared (radius 0). Never round one of them here.
 
 ## Known Gaps
 

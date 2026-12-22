@@ -1,4 +1,5 @@
 // Entry of the /admin/ page (see admin/index.html and vite.config.js).
+import "../fonts.css";
 import "./admin.css";
 import {start} from "./app.js";
 

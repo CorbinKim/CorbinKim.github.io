@@ -32,9 +32,10 @@ page (that hint can be dismissed).
 - On another device the story appears under **Drafts** as *from another device*.
   Opening it downloads the text and the pictures.
 - When you reopen a story whose copy on GitHub is newer and you have no unsynced
-  edits, the newer version is loaded automatically.
+  edits, the newer version is loaded automatically. What you type while the
+  editor is still checking counts as an unsynced edit.
 - If **both** sides changed (you edited here while another device pushed), nothing
-  is overwritten: the status line warns, and the **⋯** menu offers *Use the
+  is overwritten: a message appears, the status line warns, and the **⋯** menu offers *Use the
   other device's version* or *Keep this version (overwrite the other)*.
 - Publishing, deleting or discarding a story also removes its synced copy.
 - The drafts repository is a plain git repository (`drafts/<id>/draft.json` plus

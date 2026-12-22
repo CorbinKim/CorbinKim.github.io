@@ -8,6 +8,7 @@ cover: "/img/blog/factscore/screenshot-2026-11-23-at-2-53-17-pm-eb4d471a.png"
 
 - Authors: Min et al.
 - Venue: EMNLP 2023
+- Paper: [FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation](https://aclanthology.org/2023.emnlp-main.741/)
 
 # 1. Research Problem
 
@@ -77,7 +78,7 @@ The retrieval in this section belongs to the **evaluation process**; the model w
 
 The authors then used automatic evaluation on 6,500 biographies from 13 subjects, including 12 language models and human-written biographies. The two recommended estimator variants produced strongly correlated scores across this comparison, with a reported Pearson correlation of 0.99.
 
-![](/img/blog/factscore/image-29a00fca.png)
+![Bar charts ranking humans and 12 language models by estimated FActScore with two estimators](/img/blog/factscore/image-29a00fca.png)
 
 The authors report that GPT-4 and ChatGPT were close in factual precision, while GPT-4 responded more often and produced more atomic facts per response. They also report substantial variation among the publicly available models.
 

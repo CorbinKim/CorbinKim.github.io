@@ -9,8 +9,10 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import {fileURLToPath} from "node:url";
 
-const modules = new URL("../node_modules/", import.meta.url).pathname;
+// fileURLToPath, not URL#pathname: the latter keeps %20 for a space in the path
+const modules = fileURLToPath(new URL("../node_modules/", import.meta.url));
 const version = dir => {
   const file = path.join(dir, "package.json");
   return fs.existsSync(file)

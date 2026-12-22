@@ -3,8 +3,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {evaluate} from "@mdx-js/mdx";
-import runtime from "react/jsx-runtime.js";
-import ReactDOMServer from "react-dom/server.js";
+import runtime from "react/jsx-runtime";
+import ReactDOMServer from "react-dom/server";
 import React from "react";
 import rehypeFigure from "../plugins/rehype-figure.js";
 

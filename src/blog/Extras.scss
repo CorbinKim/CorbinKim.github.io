@@ -46,11 +46,24 @@ $font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
     border: 1px solid $hairline-soft;
     margin-top: 10px;
   }
+  // the thumbnail as <picture> (WebP copy, src/blog/Picture.jsx): the box is
+  // the <picture>, the <img> fills it
+  > picture.mt-writing-thumb {
+    display: block;
+    overflow: hidden;
+
+    > img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
 }
 
 @media (max-width: 640px) {
   .mt-writing-card.has-cover {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); // not wider for a long word
 
     > .mt-writing-thumb {
       grid-column: 1;

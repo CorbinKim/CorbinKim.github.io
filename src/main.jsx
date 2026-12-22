@@ -1,13 +1,15 @@
 import React from "react";
-import ReactDOM from "react-dom";
-import {BrowserRouter} from "react-router-dom";
-import "katex/dist/katex.min.css";
+import {createRoot} from "react-dom/client";
+import {BrowserRouter} from "react-router";
+import "./fonts.css";
 import "./index.css";
 import App from "./App";
+import ErrorBoundary from "./ErrorBoundary";
 
-ReactDOM.render(
-  <BrowserRouter>
-    <App />
-  </BrowserRouter>,
-  document.getElementById("root")
+createRoot(document.getElementById("root")).render(
+  <ErrorBoundary>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </ErrorBoundary>
 );

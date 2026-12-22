@@ -12,9 +12,9 @@ export function adminPolicy({siteImages = ""} = {}) {
   return [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src 'self' 'unsafe-inline'",
     `img-src 'self' blob: data:${siteImages ? " " + siteImages : ""}`,
-    "font-src 'self' data: https://fonts.gstatic.com",
+    "font-src 'self' data:",
     "connect-src 'self' https://api.github.com",
     "worker-src 'self' blob:",
     "object-src 'none'",

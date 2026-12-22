@@ -23,11 +23,11 @@ $stone: #8595a4;
 $hairline: #ced0d4;
 $hairline-soft: #dee3e9;
 $warning: #f7b928; // badge-promo-yellow
-$success: #31a24c; // badge-success
+$success: #24803c; // badge-success: white text on it is 4.97:1 (WCAG AA)
 
 // --- Type (Optimistic VF → Montserrat fallback chain, DESIGN.md) ---
-$font: "Optimistic VF", "Montserrat", -apple-system, BlinkMacSystemFont,
-  "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+$font: "Optimistic VF", "Montserrat Variable", "Montserrat", -apple-system,
+  BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 // retro-tech accent face for dates, periods, badges, banner microcopy
 $font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
 
@@ -55,6 +55,9 @@ body {
 }
 
 .mt {
+  // a long address or word breaks instead of widening the page (phones)
+  overflow-wrap: break-word;
+
   a {
     color: $primary;
     text-decoration: none;
@@ -77,7 +80,37 @@ body {
   }
 }
 
-// --- Pill buttons ({rounded.full} always — never squared) ---
+// --- Keyboard and screen readers ---
+// "Skip to content" (SkipLink.jsx): only seen while it has the focus
+.mt a.mt-skip {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: $canvas;
+  background: $primary-deep;
+
+  &:not(:focus) {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.mt main {
+  scroll-margin-top: 65px; // the nav stays above it
+}
+// Focused by a script (ScrollManager.jsx) or the skip link, not a control: the
+// focus only tells a screen reader where it is.
+.mt [tabindex="-1"]:focus {
+  outline: none;
+}
+
+// --- Buttons (squared, not Meta's pills) ---
 .mt-btn {
   display: inline-flex;
   align-items: center;
@@ -484,6 +517,7 @@ body {
 }
 .mt-card-img {
   width: 100%;
+  height: auto; // the width/height attributes only reserve the ratio
   aspect-ratio: 16 / 9;
   object-fit: contain;
   border-radius: $radius-tile;
@@ -630,7 +664,8 @@ body {
     display: block;
     font-size: 12px;
     line-height: 1.33;
-    color: $stone;
+    // steel, not stone: 12px text needs 4.5:1 on white (steel 5.39, stone 3.07)
+    color: $steel;
   }
 }
 
@@ -640,11 +675,38 @@ body {
     padding: 0 20px;
     gap: 12px;
   }
-  .mt-tabs {
-    display: none; // pill tabs collapse below 768 (drawer omitted: 6 anchors)
-  }
   .mt-nav-cta {
     margin-left: auto;
+  }
+  // The home page's six section tabs become a second row that scrolls sideways
+  // (instead of DESIGN.md's drawer). Post and 404 navs have no tabs and keep
+  // their one 64px row.
+  .mt-nav:has(.mt-tabs) {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 0;
+    padding-top: 12px;
+  }
+  .mt-tabs {
+    order: 1; // below the wordmark and Contact
+    flex: 0 0 100%; // content box: its padding adds the 40px
+    margin: 0 -20px; // scrolls from edge to edge
+    padding: 10px 20px; // also room for the focus outline
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    a {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
+  // clear the two-row sticky nav on anchor jumps
+  .mt-nav:has(.mt-tabs) ~ main {
+    scroll-margin-top: 112px;
+
+    .mt-section {
+      scroll-margin-top: 112px;
+    }
   }
   .mt-section {
     padding: 32px 20px;
@@ -662,5 +724,28 @@ body {
   }
   .mt-writing-card {
     padding: 20px 22px;
+  }
+  .mt-badge {
+    // a tag wider than the screen wraps
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+// --- Visitors who ask for less motion: no lifting cards or fading colors ---
+@media (prefers-reduced-motion: reduce) {
+  .mt-btn,
+  .mt-tabs a,
+  .mt-writing-card,
+  .mt-writing-title,
+  .mt-cards li,
+  .mt-tiles li {
+    transition: none;
+  }
+  .mt-btn:active,
+  .mt-writing-card:hover,
+  .mt-cards li:hover,
+  .mt-tiles li:hover {
+    transform: none;
   }
 }

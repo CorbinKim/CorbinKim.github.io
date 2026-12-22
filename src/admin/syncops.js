@@ -11,9 +11,12 @@ import {
 } from "./store.js";
 
 /** Download a synced draft into this browser, replacing any local copy.
- *  @returns {Promise<object>} the stored draft */
-export async function pullRemoteDraft(ctx, id) {
+ *  @param {() => boolean} mayReplace  asked once the download is there, right
+ *        before the local copy goes: the story may have been edited meanwhile
+ *  @returns {Promise<object|null>} the stored draft, null when not replaced */
+export async function pullRemoteDraft(ctx, id, {mayReplace} = {}) {
   const {draft: remote, images} = await ctx.sync.read(id);
+  if (mayReplace && !mayReplace()) return null;
   await deleteImages(id);
   for (const {name, bytes} of images) {
     const kind = sniffImage(bytes);

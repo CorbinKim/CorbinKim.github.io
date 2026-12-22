@@ -3,8 +3,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {evaluate} from "@mdx-js/mdx";
-import runtime from "react/jsx-runtime.js";
-import ReactDOMServer from "react-dom/server.js";
+import runtime from "react/jsx-runtime";
+import ReactDOMServer from "react-dom/server";
 import React from "react";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
@@ -13,9 +13,11 @@ import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import {fromHtml} from "hast-util-from-html";
 import {toHtml} from "hast-util-to-html";
+import rehypeBodyHeadings from "../plugins/rehype-body-headings.js";
 import rehypeFigure from "../plugins/rehype-figure.js";
 import remarkCallouts from "../plugins/remark-callouts.js";
 import rehypeSafeUrls from "../plugins/rehype-safe-urls.js";
+import rehypeTableScroll from "../plugins/rehype-table-scroll.js";
 import {renderBody} from "../src/admin/markdown.js";
 
 // exactly the chain in vite.config.js, for a .md file
@@ -32,7 +34,13 @@ async function siteHtml(body) {
         remarkGfm,
         remarkCallouts
       ],
-      rehypePlugins: [rehypeSafeUrls, rehypeKatex, rehypeFigure]
+      rehypePlugins: [
+        rehypeSafeUrls,
+        rehypeBodyHeadings,
+        rehypeKatex,
+        rehypeFigure,
+        rehypeTableScroll
+      ]
     }
   );
   return ReactDOMServer.renderToStaticMarkup(React.createElement(mod.default));

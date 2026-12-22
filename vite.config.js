@@ -7,7 +7,11 @@ import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
+import rehypeBodyHeadings from "./plugins/rehype-body-headings.js";
+import rehypeEquationFocus from "./plugins/rehype-equation-focus.js";
 import rehypeFigure from "./plugins/rehype-figure.js";
+import rehypePicture from "./plugins/rehype-picture.js";
+import postFrontmatter from "./plugins/post-frontmatter.js";
 import remarkCallouts from "./plugins/remark-callouts.js";
 import {
   katexOptions,
@@ -15,8 +19,11 @@ import {
   wrapRawEnvironments
 } from "./plugins/math-env.js";
 import rehypeSafeUrls from "./plugins/rehype-safe-urls.js";
-import {site} from "./src/data/site.js";
+import rehypeTableScroll from "./plugins/rehype-table-scroll.js";
+import {comments, site} from "./src/data/site.js";
 import {adminCspMeta, adminPolicy} from "./tools/admin-csp.js";
+import {blogImagesPlugin, createBlogImages} from "./tools/blog-images.js";
+import {publicCspMeta, publicPolicy} from "./tools/public-csp.js";
 import {siteFeeds} from "./tools/site-feeds.js";
 
 // GitHub Pages answers /admin with a 301 to /admin/ (it is a directory with an
@@ -42,6 +49,17 @@ function adminTrailingSlash() {
   };
 }
 
+// WebP copies (at most 1440px wide) and sizes of the blog's pictures, made at
+// build time from public/img/blog/** (tools/blog-images.js); the originals
+// stay as the Publish plugin wrote them.
+const blogImages = createBlogImages({
+  publicDir: fileURLToPath(new URL("./public", import.meta.url)),
+  cacheDir: fileURLToPath(
+    new URL("./node_modules/.cache/blog-images", import.meta.url)
+  ),
+  log: message => console.warn("[blog-images] " + message)
+});
+
 // Static portfolio + blog served at the domain root (corbinkim.github.io).
 // Blog posts live in src/blog/posts/: *.md (plain Markdown, written by the
 // /admin editor) and *.mdx (hand-written, may use JSX), both with LaTeX via
@@ -49,7 +67,7 @@ function adminTrailingSlash() {
 // compiles .md as plain Markdown (no JSX/expressions, raw HTML dropped) and
 // .mdx as MDX, using the same plugin lists.
 //
-// React 16.14+ ships react/jsx-runtime, so we use the automatic JSX runtime
+// React ships react/jsx-runtime, so we use the automatic JSX runtime
 // (Vite's default) for both the hand-written components and MDX's compiled
 // output — existing files still explicitly `import React`, which is harmless
 // under the automatic runtime.
@@ -57,11 +75,17 @@ export default defineConfig({
   plugins: [
     adminTrailingSlash(),
     adminCspMeta(adminPolicy()),
+    publicCspMeta(publicPolicy({giscus: Boolean(comments)})),
+    // `?frontmatter` imports: a post's front matter without its body, for the
+    // Writing list (src/blog/postRegistry.js)
+    postFrontmatter({images: blogImages}),
+    blogImagesPlugin(blogImages),
     // per-post pages with share-preview tags, feed.xml, sitemap.xml, search index
     siteFeeds({
       siteUrl: site.url,
       siteName: site.name,
-      siteDescription: site.tagline
+      siteDescription: site.tagline,
+      images: blogImages
     }),
     // Overleaf-style \begin{equation}...\end{equation} written without $$ around
     // it is wrapped in a $$ block before MDX parses the post (plugins/math-env.js)
@@ -92,8 +116,13 @@ export default defineConfig({
         ],
         rehypePlugins: [
           rehypeSafeUrls,
+          rehypeBodyHeadings,
           [rehypeKatex, katexOptions],
-          rehypeFigure
+          rehypeEquationFocus,
+          rehypeFigure,
+          rehypeTableScroll,
+          // <picture> with the WebP copies, width/height
+          [rehypePicture, {images: blogImages}]
         ]
       })
     },

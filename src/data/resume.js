@@ -1,8 +1,10 @@
 /* CV data, kept in sync with Corbin_Kim___CV.pdf (identity: Corbin Kim). */
 
 // Most recent first (karpathy-style reverse-chronological), each with a logo.
-const ncsu = "/img/ncsu-blocks.png"; // NC State block-S logo
-const khu = "/img/khuLogo.png";
+// A logo is a path, or {src, width, height} (smaller WebP copies of the PNGs
+// next to them; width/height let the page reserve the space).
+const ncsu = {src: "/img/ncsu-blocks.webp", width: 160, height: 160}; // NC State block-S logo
+const khu = {src: "/img/khuLogo.webp", width: 160, height: 160};
 
 export const timeline = [
   {
@@ -10,7 +12,7 @@ export const timeline = [
     logo: ncsu,
     title: "Ph.D. Student, Electrical & Computer Engineering",
     org: "NC State University · NextG Wireless Lab",
-    note: "Incoming. Continuing agentic-AI research toward self-managing Radio Access Networks, advised by Prof. Vijay K. Shah."
+    note: "Continuing agentic-AI research toward self-managing Radio Access Networks, advised by Prof. Vijay K. Shah."
   },
   {
     period: "2025 – 2026",
@@ -65,7 +67,7 @@ export const publications = [
     authors:
       "G. Kim, D. Ron, S. Singh, S. Moogi, P. Gajjar, V. V. N. K. S. R. Koduri, E. K. Hong, V. K. Shah",
     year: "2026",
-    status: "Accepted",
+    status: "Presented",
     statusTone: "success",
     links: [{label: "arXiv", href: "https://arxiv.org/abs/2606.19821"}]
   },
@@ -74,7 +76,7 @@ export const publications = [
       "Green Intelligence: Traffic Forecasting Using O-RAN AI/ML Framework",
     venue:
       "Proc. 16th Int. Conf. on Ubiquitous and Future Networks (ICUFN), Lisbon",
-    authors: "G. Kim, S. J. Lee, E. K. Hong",
+    authors: "Geon Kim et al.",
     year: "2025",
     status: "Published",
     statusTone: "success",

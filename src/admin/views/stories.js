@@ -2,7 +2,7 @@
 import {h, clear, formatDate, formatTime} from "../dom.js";
 import {SITE_URL} from "../config.js";
 import {pullRemoteDraft} from "../syncops.js";
-import {deleteDraft, listDrafts, saveDraft} from "../store.js";
+import {deleteDraft, listDrafts, loadDraft, saveDraft} from "../store.js";
 import {draftFromRemote, listPublished, newDraft} from "../posts.js";
 import {brandLink, topBar} from "../ui.js";
 import {openDelete, openVisibility} from "./publish.js";
@@ -161,6 +161,7 @@ export function storiesView(ctx) {
               {
                 class: "btn btn-quiet",
                 type: "button",
+                "aria-label": `Discard ${d.title || "Untitled story"}`,
                 onclick: async () => {
                   const also = ctx.sync ? " (and its synced copy)" : "";
                   if (
@@ -214,6 +215,7 @@ export function storiesView(ctx) {
               {
                 class: "btn btn-quiet",
                 type: "button",
+                "aria-label": `Discard ${r.title || "Untitled story"}`,
                 onclick: async () => {
                   if (
                     !confirm(
@@ -310,9 +312,16 @@ export function storiesView(ctx) {
         localEdits: !!existing,
         title: post.title,
         slug: post.slug,
-        path: post.path
+        path: post.path,
+        baseSha: post.sha
       },
-      {returnFocus: button, onCommitted: () => ctx.invalidatePublished()}
+      {
+        returnFocus: button,
+        onCommitted: () => ctx.invalidatePublished(),
+        // edits saved in another tab since the question was asked are kept
+        isCurrent: () =>
+          !existing || loadDraft(existing.id)?.updatedAt === existing.updatedAt
+      }
     );
     if (deleted && !destroyed) {
       renderDrafts();
@@ -380,7 +389,8 @@ export function storiesView(ctx) {
                     class: "btn btn-quiet",
                     href: `${SITE_URL}/blog/${encodeURIComponent(p.slug)}`,
                     target: "_blank",
-                    rel: "noopener noreferrer"
+                    rel: "noopener noreferrer",
+                    "aria-label": `View ${p.title} (new tab)`
                   },
                   "View ↗"
                 ),
@@ -442,7 +452,7 @@ export function storiesView(ctx) {
       left: brandLink(),
       right: [
         ctx.user?.login
-          ? h("span", {class: "mono muted"}, ctx.user.login)
+          ? h("span", {class: "mono muted bar-login"}, ctx.user.login)
           : null,
         h(
           "button",

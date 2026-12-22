@@ -1,12 +1,12 @@
 # corbinkim.github.io
 
-Personal portfolio for **Corbin Kim** — incoming Ph.D. student at NextG Lab,
+Personal portfolio for **Corbin Kim** — Ph.D. student at NextG Lab,
 NC State University. A minimal, single-page site (hero, timeline, writing,
 projects, publications, awards) live at **https://corbinkim.github.io**.
 
 ## Stack
 
-- [Vite](https://vitejs.dev/) + [React](https://react.dev/) 16
+- [Vite](https://vitejs.dev/) + [React](https://react.dev/) 19
 - [Sass](https://sass-lang.com/) for styling
 - Deployed to GitHub Pages via GitHub Actions
 
@@ -23,7 +23,8 @@ npm run preview    # preview the production build
 
 All copy lives in plain data modules — no component edits needed:
 
-- `src/data/site.js` — name, role, tagline, social links, Medium handle
+- `src/data/site.js` — name, role, tagline, social links,
+  comments, research interests
 - `src/data/resume.js` — timeline, awards, publications
 - `src/data/projects.js` — selected projects
 
@@ -156,6 +157,19 @@ cover image), `feed.xml` (RSS, full text for Markdown posts), `sitemap.xml` and
 `search-index.json` for the **search box** in the Writing section (matches
 titles, excerpts, tags and the text itself).
 
+**Pictures** under `public/img/blog/` stay exactly as committed (the editor and
+the Obsidian Publish plugin write them). At build time `tools/blog-images.js`
+(with `sharp`) adds smaller WebP copies next to them in `build/`
+(`<name>.<width>w.webp`, at most 1440 px wide) and measures each picture, so
+post pictures and covers are served as `<picture>` with a WebP source, the
+original as fallback and their width/height. New posts get this automatically;
+encoded files are cached in `node_modules/.cache/blog-images`. Feeds keep the
+originals.
+
+The public pages carry a Content-Security-Policy (`tools/public-csp.js`):
+scripts, pictures and frames load from the site itself only, so a post that
+embeds something from another site needs that site listed there.
+
 **Comments** are off by default. To turn them on (giscus, stored as GitHub
 Discussions of this repository): enable Discussions in the repo settings,
 install <https://github.com/apps/giscus>, copy the four values from
@@ -183,10 +197,16 @@ cover: "/img/blog/my-post/cover.png" # optional
 is hidden from the list and the `/blog/:slug` route, but it is still compiled
 into the public bundle and visible in the public repo: it is not private.
 
+The build checks every post's front matter (`tools/check-posts.js`) and stops
+with the file name and what to write instead when `draft` is not a plain
+`true`/`false`, a date does not exist, values are nested, or a `.md` and a
+`.mdx` have the same name. The site that is online stays as it was.
+
 ### Developing the editor
 
 ```bash
 npm test                         # unit tests (node:test)
+npm run build && npm run smoke   # open the built pages in headless Chrome
 node test/mock-github-server.js 8787   # local mock of the GitHub API
 VITE_ADMIN_API_BASE=http://127.0.0.1:8787 npm run dev   # point /admin/ at it
 ```

@@ -8,6 +8,7 @@ cover: "/img/blog/weaver/screenshot-2026-11-23-at-5-10-19-pm-e17edb74.png"
 
 - Authors: Xue et al.
 - Venue: MobiCom Demo, 2026
+- Paper: [Weaver: A System for AI-RAN Compute Sharing with Foundation Model Training](https://arxiv.org/abs/2609.35276)
 
 # 1. Research Problem
 
@@ -39,7 +40,7 @@ The paper describes GPU load through three measures:
 
 Together, these measures provide a more specific account of GPU use than a single utilization number.
 
-![](/img/blog/weaver/image-2a6879ac.png)
+![Scatter plots of arithmetic compute versus memory bandwidth utilization for GEMM and LDPC decoding](/img/blog/weaver/image-2a6879ac.png)
 
 This distinction matters for WEAVER because the authors describe the RAN processing they study as limited by memory bandwidth, whereas foundation model training is dominated by arithmetic-heavy matrix multiplications. Their proposed sharing opportunity follows from those different resource demands: training may be able to use arithmetic capacity that RAN processing leaves idle.
 
@@ -61,7 +62,7 @@ The measurements also show low arithmetic utilization alongside higher memory-ba
 
 The authors replay production traffic traces from six urban and suburban cell sites. Traffic and SM use generally rise during the day and fall overnight, but sites differ in their load and peak at different times. Even at the busiest site's peak, the paper reports roughly 85% spare SM capacity.
 
-![](/img/blog/weaver/image-19c0e36d.png)
+![Heatmaps of normalized traffic and average SM utilization by site and hour of day](/img/blog/weaver/image-19c0e36d.png)
 
 # 4. WEAVER's Design
 
@@ -77,7 +78,7 @@ The controller has three main steps:
 
 The purpose is to make space capacity more useful, not merely to maximize its average amount. Rapid changes in the RAN reservation repeatedly disrupt training kernels; a steadier reservation gives training longer intervals in which it can make progress.
 
-![](/img/blog/weaver/image-5a1cba70.png)
+![Bursty versus stable SM reservation over RAN slots, and the resulting compute throughput](/img/blog/weaver/image-5a1cba70.png)
 
 ## 4.2 Two-Level Elastic Training
 
@@ -103,7 +104,7 @@ With a colocated chain of GEMM operations, WEAVER delivers approximately **1.4 T
 
 On the eight-site testbed, WEAVER achieves 2.1x the token throughput of the strongest evaluated baseline for OPT-1.3B and 3.7x for OPT-6.7B under the reported trace replay. It also achieves a higher fraction of peak cluster compute throughput across the tested model sizes.
 
-![](/img/blog/weaver/image-4e8bae84.png)
+![Bar charts of training throughput and achieved TFLOPS for Weaver and three baselines across OPT models](/img/blog/weaver/image-4e8bae84.png)
 
 A six-minute replay examines how the inter-site mechanisms respond to changing capacity. AIR handles 86.2% of the reported shifts without invoking MLR, while 11 events escalate to layout rebalancing. The paper also evaluates 128-512 site deployments and larger models using a profile-based simulator, rather than the physical eight-site testbed.
 

@@ -18,12 +18,13 @@ $stone: #8595a4;
 $hairline: #ced0d4;
 $hairline-soft: #dee3e9;
 
-$font: "Optimistic VF", "Montserrat", -apple-system, BlinkMacSystemFont,
-  "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+$font: "Optimistic VF", "Montserrat Variable", "Montserrat", -apple-system,
+  BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 $font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
 
 $readable: 42rem; // article reading column
 $break-pad: 2rem; // how far boxed blocks bleed past the column on wide screens
+$article-pad: 24px; // side padding of .mt-article (narrow screens)
 
 // --- Article nav: wordmark left, "back to Writing" link right (a lone
 // centered .mt-tabs pill looked stranded on a page with no other tabs) ----
@@ -45,7 +46,7 @@ $break-pad: 2rem; // how far boxed blocks bleed past the column on wide screens
 .mt-article {
   max-width: $readable;
   margin: 0 auto;
-  padding: 56px 24px 96px;
+  padding: 56px $article-pad 96px;
 }
 
 .mt-article-head {
@@ -59,6 +60,11 @@ $break-pad: 2rem; // how far boxed blocks bleed past the column on wide screens
     color: $ink-deep;
     margin: 14px 0 12px;
   }
+}
+
+// Placeholder while a post body is being fetched (BlogPost.jsx PostBody)
+.mt-article-loading {
+  min-height: 60vh;
 }
 
 // --- Article typography (Hydejack-inspired heading rhythm + reading feel) -
@@ -84,14 +90,34 @@ $break-pad: 2rem; // how far boxed blocks bleed past the column on wide screens
     line-height: 1.3;
     margin: 2.6em 0 0.6em;
   }
+  // One level down from what the post says: its "#" is an <h2> here, below the
+  // page's own <h1> (plugins/rehype-body-headings.js).
   h2 {
-    font-size: 1.5em;
+    font-size: 2em;
   }
   h3 {
-    font-size: 1.2em;
+    font-size: 1.5em;
   }
   h4 {
+    font-size: 1.2em;
+    font-feature-settings: "ss01", "ss02"; // as .mt h1-h3 (Home.scss)
+  }
+  h5 {
     font-size: 1.05em;
+  }
+  h6 {
+    font-size: 0.83em;
+  }
+
+  // Jumps to a footnote, back to its reference, or to a heading: stop below the
+  // 64px sticky nav, with a line of context.
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  [id] {
+    scroll-margin-top: 96px;
   }
 
   p {
@@ -143,7 +169,10 @@ $break-pad: 2rem; // how far boxed blocks bleed past the column on wide screens
     background: $surface-soft;
     border: 1px solid $hairline-soft;
     padding: 1.25rem 1.5rem;
-    margin: 1.75em (-$break-pad);
+    // bleed only as far as the article's own padding: any further and the
+    // whole page scrolls sideways on a phone (wide screens: see the media
+    // query at the end of this file)
+    margin: 1.75em (-$article-pad);
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 
@@ -159,9 +188,29 @@ $break-pad: 2rem; // how far boxed blocks bleed past the column on wide screens
     text-align: left;
   }
 
+  // Display equations as plain MathML (the article in a post page's
+  // <noscript>, tools/site-feeds.js): wide ones scroll on their own too.
+  math[display="block"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
   // Inline math sits flush with body text — no extra box.
   .katex {
     font-size: 1.05em;
+  }
+
+  // A table wider than the screen scrolls inside this box instead of pushing
+  // the whole page sideways (plugins/rehype-table-scroll.js adds the box).
+  .mt-table-scroll {
+    margin: 1.75em 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+
+    > table {
+      margin: 0;
+    }
   }
 
   table {
@@ -169,6 +218,7 @@ $break-pad: 2rem; // how far boxed blocks bleed past the column on wide screens
     border-collapse: collapse;
     margin: 1.75em 0;
     font-size: 0.92em;
+    overflow-wrap: normal; // a wide table scrolls in its box instead
 
     th,
     td {
@@ -192,6 +242,9 @@ $break-pad: 2rem; // how far boxed blocks bleed past the column on wide screens
 
   img {
     max-width: 100%;
+    // pictures carry width/height (plugins/rehype-picture.js): keep the
+    // aspect ratio when the column is narrower than the picture
+    height: auto;
     border: 1px solid $hairline-soft;
   }
 

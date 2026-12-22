@@ -8,6 +8,7 @@ cover: "/img/blog/tsver/screenshot-2026-11-24-at-4-22-13-pm-96fbe148.png"
 
 - Authors: Strong et al.
 - Venue: EMNLP 2025
+- Paper: [TSVer: A Benchmark for Fact Verification Against Time-Series Evidence](https://aclanthology.org/2025.emnlp-main.1519/)
 
 # 1. Research Problem
 
@@ -19,11 +20,11 @@ A claim about a numerical trend may depend on which time series is used and whic
 
 The dataset contains **304 real-world claims** collected from **41 fact-checking organizations** and a curated collection of **400 time series**. Claims are annotated with relevant evidence periods, a verdict, and a written justification. The four verdict classes are *SUPPORTS, REFUTES, NOT ENOUGH INFO*, and *CONFLICTING EVIDENCE/CHERRY-PICKING*; REFUTES represents 53.95% of the claims. Figure 1 illustrates the evaluation unit: a claim is paired with time-series evidence, selected periods, a verdict, and a justification.
 
-![](/img/blog/tsver/image-3751e0be.png)
+![Example TSVer claim with time-series evidence, a refuted verdict, and a written justification](/img/blog/tsver/image-3751e0be.png)
 
 The dataset construction process first collects and filters claims, extracts time series, and pre-aligns likely evidence; human annotators then select relevant series and periods before another group assigns verdicts and writes justifications. Figure 2 shows this pipeline.
 
-![](/img/blog/tsver/image-69c29d46.png)
+![TSVer data collection pipeline from ClaimReview and Our World in Data to the final dataset](/img/blog/tsver/image-69c29d46.png)
 
 # 3. Why the Evaluation has Three Parts
 
@@ -35,7 +36,7 @@ The baseline system retrieves relevant time series, narrows them to pertinent co
 | Selected time-series evidence | **Time Series Coverage Score (TSCS)** | Did it select the right series and relevant periods?                       |
 | Written justification         | **Ev2R** and METEOR                   | How well does its explanation align with a human reference justification?  |
 
-These scores should be interpreted separately: a correct verdict dose not establish that the model used the right evidence or explained its decision accurately. This is the motivation for examining the paper's evaluation metrics individually.
+These scores should be interpreted separately: a correct verdict does not establish that the model used the right evidence or explained its decision accurately. This is the motivation for examining the paper's evaluation metrics individually.
 
 # 4. Evaluation Metrics
 
@@ -107,7 +108,6 @@ Ev2R is reference-based in this application. Its score measures alignment with a
 ## 4.4 METEOR: a comparison metric
 
 The paper also reports METEOR for justifications as a measure of surface-level lexical overlap with the reference text.
-15
 The authors argue that this overlap is less informative about factual adequacy than atomic-fact comparison: Llama-3.1-8B and GPT-5.2 have relatively similar METEOR scores, 27.64 and 26.14, but markedly different Ev2R scores, 25.07 and 46.51.
 
 # 5. Evaluation Results

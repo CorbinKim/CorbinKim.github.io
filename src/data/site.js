@@ -2,6 +2,8 @@
 
 export const site = {
   name: "Corbin Kim",
+  // the home page's <title>; keep in step with index.html
+  title: "Corbin Kim | Ph.D. Student, NC State · Open RAN & Agentic AI",
   role: "Wireless Communications Researcher · NC State University",
   tagline:
     "AI-native RAN intelligence for aerial and terrestrial wireless connectivity",
