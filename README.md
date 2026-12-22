@@ -23,7 +23,8 @@ npm run preview    # preview the production build
 
 All copy lives in plain data modules — no component edits needed:
 
-- `src/data/site.js` — name, role, tagline, social links, Medium handle
+- `src/data/site.js` — name, role, tagline, social links,
+  comments, research interests
 - `src/data/resume.js` — timeline, awards, publications
 - `src/data/projects.js` — selected projects
 

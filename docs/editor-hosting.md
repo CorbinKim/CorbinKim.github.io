@@ -41,8 +41,8 @@ from `build.rollupOptions.input` (and the `adminCspMeta` plugin) in
 Pictures of already published posts exist only on the live site, so the hosted
 editor loads them from `https://corbinkim.github.io/img/...` (display only; the
 post text keeps its `/img/...` paths). That origin is allowed in the editor's
-`img-src`, the editor's only other contacts are `api.github.com` and Google
-Fonts (same as the portfolio).
+`img-src`, the editor's only other contact is `api.github.com` (the
+fonts are part of the build).
 
 ## One-time setup
 
