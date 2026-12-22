@@ -13,6 +13,7 @@ import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import {fromHtml} from "hast-util-from-html";
 import {toHtml} from "hast-util-to-html";
+import rehypeBodyHeadings from "../plugins/rehype-body-headings.js";
 import rehypeFigure from "../plugins/rehype-figure.js";
 import remarkCallouts from "../plugins/remark-callouts.js";
 import rehypeSafeUrls from "../plugins/rehype-safe-urls.js";
@@ -35,6 +36,7 @@ async function siteHtml(body) {
       ],
       rehypePlugins: [
         rehypeSafeUrls,
+        rehypeBodyHeadings,
         rehypeKatex,
         rehypeFigure,
         rehypeTableScroll

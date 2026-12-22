@@ -28,6 +28,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import {toString} from "mdast-util-to-string";
 import {unified} from "unified";
+import rehypeBodyHeadings from "../plugins/rehype-body-headings.js";
 import rehypeFigure from "../plugins/rehype-figure.js";
 import {hasMath} from "../plugins/post-frontmatter.js";
 import {ARTICLE_SIZES} from "../plugins/rehype-picture.js";
@@ -433,10 +434,11 @@ export function articleNoscript(post, {siteName}) {
       : "";
   return [
     "",
-    `<main class="mt mt-blog">`,
+    `<div class="mt mt-blog">`,
     `<nav class="mt-nav"><a class="mt-wordmark" href="/">${esc(
       siteName
     )}</a><a class="mt-nav-back" href="/#writing">← Back</a></nav>`,
+    `<main id="main">`,
     `<article class="mt-article">`,
     `<header class="mt-article-head">`,
     ...(date ? [badge(date)] : []),
@@ -455,6 +457,7 @@ export function articleNoscript(post, {siteName}) {
     `<div class="mt-article-body">${body}</div>`,
     `</article>`,
     `</main>`,
+    `</div>`,
     ""
   ].join("\n");
 }
@@ -525,6 +528,7 @@ function bodyProcessor({siteUrl, tableScroll} = {}) {
     .use(remarkCallouts)
     .use(remarkRehype)
     .use(rehypeSafeUrls)
+    .use(rehypeBodyHeadings)
     .use(rehypeKatex, {
       output: "mathml",
       strict: "ignore",

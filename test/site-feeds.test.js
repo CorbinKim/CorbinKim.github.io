@@ -532,6 +532,17 @@ test("withNoscript replaces the shell's <noscript>, or adds one", () => {
   assert.equal((evil.match(/<\/noscript/gi) || []).length, 1);
 });
 
+test("one <h1> per post page: the body's headings start at <h2>", () => {
+  const body = "# One\n\n## Two\n\n# Three[^1]\n\n[^1]: note\n";
+  const post = {slug: "p", ext: ".md", title: "T", tags: [], body};
+  const page = articleNoscript(post, {siteName: "Corbin Kim"});
+  assert.deepEqual(page.match(/<h\d/g), ["<h1", "<h2", "<h3", "<h2", "<h2"]);
+  assert.match(page, /<h2 class="sr-only" id="footnote-label">/);
+  assert.match(page, /href="#user-content-fn-1" id="user-content-fnref-1"/);
+  const feed = renderFeedBody(body, SITE.siteUrl);
+  assert.deepEqual(feed.match(/<h\d/g), ["<h2", "<h3", "<h2", "<h2"]);
+});
+
 test("articleNoscript: the post rendered (math as MathML, tables in a scroll box)", () => {
   const post = {
     slug: "p",
