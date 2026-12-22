@@ -1,5 +1,5 @@
 import React, {Suspense, useEffect} from "react";
-import {Link, useParams} from "react-router-dom";
+import {Link, useParams} from "react-router";
 import "./Blog.scss";
 import "./Extras.scss";
 import {site} from "../data/site";
@@ -85,7 +85,7 @@ export default function BlogPost() {
               image={post.coverImage}
               sizes={ARTICLE_SIZES}
               alt=""
-              fetchpriority="high"
+              fetchPriority="high"
             />
           </figure>
         )}

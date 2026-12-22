@@ -10,9 +10,9 @@
     "@milkdown/crepe": "7.22.3",
     "@milkdown/kit": "7.22.3",
     "katex": "^0.19.0",
-    "react": "^16.14.0",
-    "react-dom": "^16.14.0",
-    "react-router-dom": "^6.28.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.8",
     "sass": "^1.32.8"
   },
   "scripts": {

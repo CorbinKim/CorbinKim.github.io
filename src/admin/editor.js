@@ -1,5 +1,5 @@
 // Medium-style WYSIWYG body editor: Milkdown's Crepe (ProseMirror + KaTeX +
-// CodeMirror), framework-agnostic, so the site's React 16 is irrelevant.
+// CodeMirror), framework-agnostic, so the site's React is irrelevant.
 // Loaded lazily (dynamic import) because it is the bulk of the admin bundle.
 //
 // Every workaround below was found and verified while evaluating Crepe against
