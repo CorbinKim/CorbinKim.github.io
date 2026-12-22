@@ -675,11 +675,38 @@ body {
     padding: 0 20px;
     gap: 12px;
   }
-  .mt-tabs {
-    display: none; // pill tabs collapse below 768 (drawer omitted: 6 anchors)
-  }
   .mt-nav-cta {
     margin-left: auto;
+  }
+  // The home page's six section tabs become a second row that scrolls sideways
+  // (instead of DESIGN.md's drawer). Post and 404 navs have no tabs and keep
+  // their one 64px row.
+  .mt-nav:has(.mt-tabs) {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 0;
+    padding-top: 12px;
+  }
+  .mt-tabs {
+    order: 1; // below the wordmark and Contact
+    flex: 0 0 100%; // content box: its padding adds the 40px
+    margin: 0 -20px; // scrolls from edge to edge
+    padding: 10px 20px; // also room for the focus outline
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    a {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
+  // clear the two-row sticky nav on anchor jumps
+  .mt-nav:has(.mt-tabs) ~ main {
+    scroll-margin-top: 112px;
+
+    .mt-section {
+      scroll-margin-top: 112px;
+    }
   }
   .mt-section {
     padding: 32px 20px;
