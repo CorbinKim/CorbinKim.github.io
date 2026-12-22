@@ -55,6 +55,9 @@ body {
 }
 
 .mt {
+  // a long address or word breaks instead of widening the page (phones)
+  overflow-wrap: break-word;
+
   a {
     color: $primary;
     text-decoration: none;
@@ -694,6 +697,11 @@ body {
   }
   .mt-writing-card {
     padding: 20px 22px;
+  }
+  .mt-badge {
+    // a tag wider than the screen wraps
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
