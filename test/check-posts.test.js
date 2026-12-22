@@ -9,15 +9,17 @@ import {stringify} from "../src/admin/frontmatter.js";
 import {
   assertPosts,
   checkFrontmatter,
+  checkPictures,
   checkPosts
 } from "../tools/check-posts.js";
 
 const POSTS = fileURLToPath(new URL("../src/blog/posts", import.meta.url));
+const PUBLIC = fileURLToPath(new URL("../public", import.meta.url));
 const check = yaml => checkFrontmatter(`---\n${yaml}\n---\n\nBody\n`);
 const clean = {errors: [], warnings: []};
 
 test("every published post passes", () => {
-  assert.deepEqual(checkPosts(POSTS), clean);
+  assert.deepEqual(checkPosts(POSTS, {publicDir: PUBLIC}), clean);
 });
 
 test("what the Obsidian plugin writes passes, whatever the title", () => {
@@ -132,4 +134,61 @@ test("the build stops with one message that names every file", () => {
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }
+});
+
+// ---- pictures -----------------------------------------------------------------
+
+const post = body => `---\ntitle: "T"\ndate: "2026-11-24"\n---\n\n${body}\n`;
+
+test("a picture that cannot show stops the build, with file and line", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "check-posts-"));
+  try {
+    const posts = path.join(dir, "posts");
+    const images = path.join(dir, "public/img/blog/a");
+    fs.mkdirSync(posts);
+    fs.mkdirSync(images, {recursive: true});
+    fs.writeFileSync(path.join(images, "my fig.png"), "");
+    const w = (file, body) => fs.writeFileSync(path.join(posts, file), body);
+    w("a.md", post("One\n\n![A](app://local/a.png)"));
+    w("b.md", post("![A](/img/blog/a/My%20fig.png)"));
+    w("c.md", post("![A](/img/blog/__draft__/x.png)"));
+    w("d.md", '---\ntitle: "D"\ncover: "/img/none.png"\n---\n\nx\n');
+    w("ok.md", post("![A](/img/blog/a/my%20fig.png#w=50) `![x](file:///x)`"));
+    const publicDir = path.join(dir, "public");
+    assert.throws(
+      () => assertPosts(posts, {publicDir}),
+      ({message}) => {
+        assert.match(message, /^4 problem\(s\) in the posts/);
+        assert.match(message, /a\.md: line 8: the picture "app:/);
+        assert.match(
+          message,
+          /b\.md: line 6: the picture "\/img\/blog\/a\/My%20fig\.png" does not exist/
+        );
+        assert.match(message, /c\.md: line 6: .*never uploaded/);
+        assert.match(message, /d\.md: cover: .*does not exist/);
+        return true;
+      }
+    );
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test("what the Obsidian plugin lets through never stops the build", () => {
+  // its pictures: copied to /img/, or web and data addresses left as they are
+  const alt = String.raw`Fig\. \[1\] \{a\} \$5 \| \~ b`;
+  const body = [
+    `![${alt}](/img/blog/a/fig.png "Caption")`,
+    `![${alt}](/img/blog/a/fig.png#w=50)`,
+    "![x](https://example.com/a.png)",
+    "![x](http://example.com/a.png)",
+    "![x](data:image/png;base64,AAAA)",
+    "\\[\\[escaped]]"
+  ].join("\n\n");
+  const {errors, warnings} = checkPictures(post(body), {exists: () => true});
+  assert.deepEqual(errors, []);
+  assert.deepEqual(
+    warnings.map(w => /^line \d+/.exec(w)[0]),
+    ["line 10", "line 12", "line 14", "line 16"]
+  );
 });

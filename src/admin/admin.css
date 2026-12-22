@@ -228,6 +228,16 @@ summary:focus-visible {
   background: #fbefee;
 }
 
+/* long picture addresses must not widen the dialog */
+.dialog ul.error,
+.review-warnings {
+  padding-left: 1.4rem;
+  overflow-wrap: anywhere;
+}
+.review-warnings {
+  padding-left: 2rem;
+}
+
 /* ---- connect form ------------------------------------------------------- */
 .form {
   display: grid;

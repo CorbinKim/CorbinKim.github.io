@@ -2,6 +2,7 @@
 // follow the Pages deploy workflow until the site is live.
 import {h, append, clear} from "../dom.js";
 import {IMAGES_DIR, POSTS_DIR, SITE_URL} from "../config.js";
+import {checkImages, decodePath} from "../../../plugins/post-images.js";
 import {setDraftFlag, stringify} from "../frontmatter.js";
 import {
   cleanTags,
@@ -119,13 +120,54 @@ async function buildFiles(draft, slug, gh) {
   return {path, writes, deletes, renamed};
 }
 
-function problemsWith(draft) {
+/** What the owner must fix before publishing (`problems`) and what they should
+ *  know (`warnings`). */
+function reviewOf(draft) {
   const problems = [];
+  const warnings = [];
   if (!draft.title.trim()) problems.push("Add a title.");
   if (isBlankBody(draft.body)) problems.push("The story is empty.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date || ""))
     problems.push("Pick a valid date.");
-  return problems;
+  const pictures = checkImages(draft.body, {
+    cover: draft.cover,
+    mdx: draft.ext === ".mdx"
+  });
+  for (const {kind, line, message} of pictures) {
+    if (kind === "site" || kind === "draft") continue;
+    const text = `${line ? `Line ${line}` : "Cover"}: ${message}.`;
+    if (kind === "https" || kind === "wikilink") warnings.push(text);
+    else problems.push(`${text} Remove it and add the picture again.`);
+  }
+  return {
+    problems,
+    warnings,
+    // the visual editor shows no line numbers
+    linesNote: pictures.some(p => p.line && p.message && p.kind !== "draft")
+      ? "Line numbers count in Markdown mode (button “Markdown”)."
+      : ""
+  };
+}
+
+/** Pictures the story takes from the site (/img/...) must be there: a missing
+ *  one would stop the build of the whole site (tools/check-posts.js). */
+async function assertPicturesExist(draft, gh) {
+  const pictures = checkImages(draft.body, {
+    cover: draft.cover,
+    mdx: draft.ext === ".mdx"
+  }).filter(p => p.kind === "site");
+  if (!pictures.length) return;
+  const files = new Set((await gh.listTree("public/img")).map(f => f.path));
+  const missing = pictures.filter(({url}) => {
+    const file = `public${url.split(/[?#]/)[0]}`;
+    return !files.has(file) && !files.has(decodePath(file));
+  });
+  if (missing.length)
+    throw new UserError(
+      `Nothing was changed: these pictures are not on the site (any more): ${missing
+        .map(({line, url}) => `${url} (${line ? `line ${line}` : "cover"})`)
+        .join(", ")}. Remove them and add the pictures again.`
+    );
 }
 
 // ---- progress list ----------------------------------------------------------------
@@ -304,7 +346,7 @@ export function openPublish(
       clear(dlg.actions);
       dlg.setTitle(isEdit ? "Update story" : "Publish story");
 
-      const problems = problemsWith(draft);
+      const {problems, warnings, linesNote} = reviewOf(draft);
       const slugInput = h("input", {
         class: "input",
         id: "slug",
@@ -393,6 +435,14 @@ export function openPublish(
               problems.map(p => h("li", null, p))
             )
           : null,
+        warnings.length
+          ? h(
+              "ul",
+              {class: "notice is-warn review-warnings"},
+              warnings.map(w => h("li", null, w))
+            )
+          : null,
+        linesNote ? h("p", {class: "muted small"}, linesNote) : null,
         h(
           "label",
           {class: "field", for: "slug"},
@@ -471,6 +521,8 @@ export function openPublish(
               throw new UserError("Cancelled: nothing was changed.");
           }
         }
+
+        await assertPicturesExist(draft, gh);
 
         const message = `${isEdit ? "Update" : "Publish"}: ${oneLine(
           draft.title
