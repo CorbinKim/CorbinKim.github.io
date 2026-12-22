@@ -12,7 +12,7 @@ export const timeline = [
     logo: ncsu,
     title: "Ph.D. Student, Electrical & Computer Engineering",
     org: "NC State University · NextG Wireless Lab",
-    note: "Incoming. Continuing agentic-AI research toward self-managing Radio Access Networks, advised by Prof. Vijay K. Shah."
+    note: "Continuing agentic-AI research toward self-managing Radio Access Networks, advised by Prof. Vijay K. Shah."
   },
   {
     period: "2025 – 2026",
