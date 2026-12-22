@@ -125,11 +125,13 @@ export function buildCrepe({
         // Milkdown's text handler skips escaping for text that ends in
         // whitespace (the text right before **bold** / `code` / a link), so
         // "a { b **x**" would leak a raw "{". Same handler, but that fast path
-        // also escapes the characters MDX treats as syntax.
+        // also escapes the characters MDX treats as syntax. (A backslash never
+        // gets here, the test excludes it; it is in the list so that this is
+        // complete on its own.)
         text: (node, _parent, state, info) => {
           const value = node.value;
           if (/^[^*_\\]*\s+$/.test(value))
-            return value.replace(/[{}<$]/g, "\\$&");
+            return value.replace(/[\\{}<$]/g, "\\$&");
           return state.safe(value, {...info, encode: []});
         }
       },

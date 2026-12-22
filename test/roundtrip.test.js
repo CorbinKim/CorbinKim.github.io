@@ -120,3 +120,13 @@ test("alt text that the Obsidian plugin escapes means the same afterwards", () =
   );
   assert.ok(parse(serialize(doc)).eq(doc));
 });
+
+test("special characters before bold text are escaped once", () => {
+  // the text right before a mark takes a path of its own in editor.js
+  for (const text of ["a { b } < c $5 ", "a \\\\ { b ", "C:\\\\dir \\* { "]) {
+    const doc = parse(`${text}**x**\n`);
+    const out = serialize(doc);
+    assert.ok(parse(out).eq(doc), out);
+    assert.doesNotMatch(out, /(?<!\\)[{}<]/);
+  }
+});
