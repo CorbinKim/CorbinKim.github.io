@@ -310,7 +310,8 @@ export function storiesView(ctx) {
         localEdits: !!existing,
         title: post.title,
         slug: post.slug,
-        path: post.path
+        path: post.path,
+        baseSha: post.sha
       },
       {
         returnFocus: button,

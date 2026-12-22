@@ -170,6 +170,31 @@ test("pushing without a rev onto an existing draft is a conflict; force overwrit
   assert.equal((await a.head(ID1)).title, "forced");
 });
 
+test("another device pushing at the same moment is a conflict too", async () => {
+  const s = sync();
+  const id = "33333333-aaaa-4bbb-8ccc-333333333333";
+  const {rev} = await s.push({
+    draft: draft(id, {updatedAt: 10}),
+    device: "a",
+    expectedRev: null
+  });
+  const file = `drafts/${id}/draft.json`;
+  const theirs = {...draft(id, {title: "Theirs"}), updatedAt: 20};
+  mock.state.raceFiles = {[file]: JSON.stringify(theirs)};
+  mock.state.raceBeforePatch = 1; // after our look at draft.json
+  await assert.rejects(
+    s.push({
+      draft: draft(id, {title: "Mine", updatedAt: 30}),
+      device: "a",
+      expectedRev: rev
+    }),
+    e => e instanceof SyncConflict && e.remote.title === "Theirs"
+  );
+  mock.state.raceFiles = null;
+  assert.equal((await s.head(id)).title, "Theirs");
+  await s.remove(id);
+});
+
 test("pictures: new ones are added, dropped ones are deleted", async () => {
   const a = sync();
   await a.push({

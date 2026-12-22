@@ -39,6 +39,16 @@ export function createDraftSync(gh) {
     const {text} = await gh.readText(path);
     return JSON.parse(text);
   }
+  /** draft.json on GitHub with the sha of the file, or {remote: null, sha: null} */
+  async function readHead(id) {
+    try {
+      const {text, sha} = await gh.readText(`${dirOf(id)}/draft.json`);
+      return {remote: JSON.parse(text), sha};
+    } catch (err) {
+      if (err.code === "NOT_FOUND") return {remote: null, sha: null};
+      throw err;
+    }
+  }
 
   return {
     /** @returns {Promise<{ok: boolean, reason?: string}>} */
@@ -94,12 +104,7 @@ export function createDraftSync(gh) {
 
     /** The draft.json that is on GitHub, or null. */
     async head(id) {
-      try {
-        return await readJson(`${dirOf(id)}/draft.json`);
-      } catch (err) {
-        if (err.code === "NOT_FOUND") return null;
-        throw err;
-      }
+      return (await readHead(id)).remote;
     },
 
     /** @returns {Promise<{draft: object, images: Array<{name, bytes: Uint8Array}>}>} */
@@ -130,23 +135,30 @@ export function createDraftSync(gh) {
       force = false
     }) {
       const dir = dirOf(draft.id);
-      const remote = await this.head(draft.id);
+      const {remote, sha} = await readHead(draft.id);
       if (!force && remote) {
         if (expectedRev == null || remote.updatedAt !== expectedRev)
           throw new SyncConflict(remote);
       }
       const payload = payloadOf(draft, device);
-      await gh.commitFiles({
-        message: `Draft: ${String(draft.title || "Untitled").slice(0, 60)}`,
-        writes: [
-          {path: `${dir}/draft.json`, text: JSON.stringify(payload, null, 1)},
-          ...addImages.map(i => ({
-            path: `${dir}/images/${i.name}`,
-            bytes: i.bytes
-          }))
-        ],
-        deletes: removeImages.map(n => `${dir}/images/${n}`)
-      });
+      const file = `${dir}/draft.json`;
+      try {
+        await gh.commitFiles({
+          message: `Draft: ${String(draft.title || "Untitled").slice(0, 60)}`,
+          writes: [
+            {path: file, text: JSON.stringify(payload, null, 1)},
+            ...addImages.map(i => ({
+              path: `${dir}/images/${i.name}`,
+              bytes: i.bytes
+            }))
+          ],
+          deletes: removeImages.map(n => `${dir}/images/${n}`),
+          expected: force ? {} : {[file]: sha}
+        });
+      } catch (err) {
+        if (err.code !== "CHANGED" || !err.actual) throw err;
+        throw new SyncConflict(await this.head(draft.id)); // another device won
+      }
       return {rev: payload.updatedAt};
     },
 

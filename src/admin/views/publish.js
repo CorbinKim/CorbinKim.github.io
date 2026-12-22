@@ -486,7 +486,11 @@ export function openPublish(
       let commitSha = null;
       let movedFrom = ""; // the old slug when this publish changed the post's link
       try {
-        const {writes, deletes, renamed} = await buildFiles(draft, slug, gh);
+        const {path, writes, deletes, renamed} = await buildFiles(
+          draft,
+          slug,
+          gh
+        );
 
         // Compare with what is on GitHub right now (one cheap directory read).
         const entries = await gh.listDir(POSTS_DIR, {missingOk: true});
@@ -511,24 +515,49 @@ export function openPublish(
               `“${slug}” is an earlier link of another post, which would stop working. Choose a different slug.`
             );
         }
-        if (isEdit) {
-          const remote = entries.find(e => e.path === draft.path);
-          if (remote && remote.sha !== draft.baseSha) {
-            const overwrite = confirm(
-              "This post was changed on GitHub after you opened it here.\n\nOverwrite those changes with your version?"
-            );
-            if (!overwrite)
-              throw new UserError("Cancelled: nothing was changed.");
-          }
-        }
+        // what is on GitHub now, and what the owner knows to be there
+        let remote = entries.find(e => e.path === draft.path)?.sha ?? null;
+        let known = isEdit ? draft.baseSha : null;
+        const askIfChanged = () => {
+          if (remote === known) return;
+          const go = confirm(
+            remote
+              ? "This post was changed on GitHub after you opened it here.\n\nOverwrite those changes with your version?"
+              : "This post was deleted or renamed on GitHub after you opened it here.\n\nPublish it again?"
+          );
+          if (!go) throw new UserError("Cancelled: nothing was changed.");
+          known = remote;
+        };
+        if (isEdit) askIfChanged();
 
         await assertPicturesExist(draft, gh);
 
         const message = `${isEdit ? "Update" : "Publish"}: ${oneLine(
           draft.title
         )}${renamed ? ` (link: ${draft.slug} → ${slug})` : ""}`;
-        assertCurrent(isCurrent);
-        const res = await gh.commitFiles({message, writes, deletes});
+        let res;
+        while (!res) {
+          assertCurrent(isCurrent);
+          // a renamed post must not land on a post that appeared meanwhile
+          const expected = renamed ? {[path]: null} : {};
+          expected[isEdit ? draft.path : path] = known;
+          try {
+            res = await gh.commitFiles({
+              message,
+              writes,
+              deletes,
+              expected
+            });
+          } catch (err) {
+            if (err.code !== "CHANGED") throw err;
+            if (err.path !== draft.path)
+              throw new UserError(
+                `A post called “${slug}” already exists. Choose a different slug.`
+              );
+            remote = err.actual; // changed since we looked: ask (again)
+            askIfChanged();
+          }
+        }
         movedFrom = renamed ? draft.slug : "";
         published = true;
         const finished = isCurrent();
@@ -686,11 +715,31 @@ export function openDelete(
       let commitSha;
       try {
         const images = await gh.listTree(`${IMAGES_DIR}/${draft.slug}`);
-        assertCurrent(isCurrent);
-        const res = await gh.commitFiles({
-          message: `Delete: ${oneLine(draft.title || draft.slug)}`,
-          deletes: [draft.path, ...images.map(i => i.path)]
-        });
+        let res;
+        let known = draft.baseSha;
+        while (!res) {
+          assertCurrent(isCurrent);
+          try {
+            res = await gh.commitFiles({
+              message: `Delete: ${oneLine(draft.title || draft.slug)}`,
+              deletes: [draft.path, ...images.map(i => i.path)],
+              expected: known ? {[draft.path]: known} : {}
+            });
+          } catch (err) {
+            if (err.code !== "CHANGED") throw err;
+            if (!err.actual)
+              throw new UserError(
+                "This post is no longer on GitHub: it was already deleted or renamed. Nothing was changed."
+              );
+            if (
+              !confirm(
+                "This post was changed on GitHub after you opened it here.\n\nDelete it anyway?"
+              )
+            )
+              throw new UserError("Cancelled: nothing was changed.");
+            known = err.actual;
+          }
+        }
         deleted = true;
         const finished = isCurrent();
         onCommitted?.();
@@ -808,7 +857,7 @@ export function openVisibility(ctx, post, hidden, {onCommitted, returnFocus}) {
       progress.set("commit", "active");
       let commitSha;
       try {
-        const {text} = await gh.readText(post.path);
+        const {text, sha} = await gh.readText(post.path);
         const next = setDraftFlag(text, hidden);
         if (next === null) {
           throw new UserError(
@@ -835,7 +884,8 @@ export function openVisibility(ctx, post, hidden, {onCommitted, returnFocus}) {
         }
         const res = await gh.commitFiles({
           message: `${verb}: ${oneLine(post.title || post.slug)}`,
-          writes: [{path: post.path, text: next}]
+          writes: [{path: post.path, text: next}],
+          expected: {[post.path]: sha}
         });
         changed = true;
         onCommitted?.();

@@ -75,6 +75,7 @@ export class GitHubError extends Error {
     this.method = info.method ?? null;
     this.path = info.path ?? null;
     this.needs = info.needs ?? null;
+    if ("actual" in info) this.actual = info.actual; // code CHANGED, see commitFiles
     if (info.cause) this.cause = info.cause;
   }
 
@@ -964,6 +965,23 @@ export class GitHub {
     return data;
   }
 
+  /** commitFiles' `expected`, compared with one tree. */
+  async #assertExpected(expected, treeSha) {
+    const paths = Object.keys(expected);
+    if (!paths.length) return;
+    const tree = await this.#recursiveTree(treeSha);
+    for (const path of paths) {
+      const actual = tree.find(e => e.path === path)?.sha ?? null;
+      if (actual === expected[path]) continue;
+      throw new GitHubError(
+        `${path} was ${
+          actual ? "changed" : "deleted"
+        } on GitHub in the meantime. Nothing was committed.`,
+        {code: "CHANGED", path, actual}
+      );
+    }
+  }
+
   // ----- writing ----------------------------------------------------------
 
   /**
@@ -986,6 +1004,11 @@ export class GitHub {
    * @param {string} o.message  commit message
    * @param {Array<{path:string,text?:string,bytes?:Uint8Array}>} [o.writes]
    * @param {string[]} [o.deletes]  file paths (not directories)
+   * @param {Object<string, string|null>} [o.expected]  blob sha that a path must
+   *   have right now (null: no such file). Checked on the head the commit is
+   *   built on, and again on the new head of every retry; when it does not
+   *   hold, nothing is committed and the error has code CHANGED, `path` and
+   *   `actual` (the sha it has instead, or null)
    * @param {{name:string,email:string}} [o.author]  default: the token's user
    * @param {{name:string,email:string}} [o.committer]
    * @param {number} [o.maxRetries=3]
@@ -997,6 +1020,7 @@ export class GitHub {
     message,
     writes = [],
     deletes = [],
+    expected = {},
     author,
     committer,
     maxRetries = 3,
@@ -1070,6 +1094,7 @@ export class GitHub {
     // -- 1. ref -> 2. commit (fail fast on a bad token before uploading MBs)
     let headSha = await this.#getHeadSha();
     let baseTree = (await this.#getCommit(headSha)).tree.sha;
+    await this.#assertExpected(expected, baseTree);
 
     // -- 3. blobs (content-addressed, so reusable across retries)
     const blobShas = await mapLimit(items, 4, async it => {
@@ -1183,6 +1208,8 @@ export class GitHub {
         }
         headSha = latest;
         baseTree = (await this.#getCommit(headSha)).tree.sha;
+        // the push that got in between may have been to this very post
+        await this.#assertExpected(expected, baseTree);
         await this.#sleep(150 * (attempt + 1), signal);
       }
     }
