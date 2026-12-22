@@ -538,6 +538,20 @@ export async function writeView(ctx, id) {
     return true;
   }
 
+  /** May this tab still speak for the story? (Asked again by the dialogs of
+   *  publish.js right before they commit.) */
+  const isCurrent = () => !frozen && !otherTabChanged();
+
+  /** Refuse to publish or delete from a tab whose text is out of date. */
+  function isStale(outcome) {
+    if (isCurrent()) return false;
+    ctx.toast(
+      `${outcome}: another tab has a newer version of this story. Continue there, or reload this page to load that version here.`,
+      "error"
+    );
+    return true;
+  }
+
   function saveNow({force = false} = {}) {
     if (destroyed) return true;
     if (frozen) return false;
@@ -832,8 +846,10 @@ export async function writeView(ctx, id) {
       if (mode === "wysiwyg") await flushEditor();
       collect();
       saveNow({force: true});
+      if (isStale("Not published")) return;
       const {published} = await openPublish(ctx, draft, {
         returnFocus: publishBtn,
+        isCurrent,
         onCommitted: () => {
           frozen = true;
           clearTimeout(timer);
@@ -852,8 +868,10 @@ export async function writeView(ctx, id) {
     try {
       collect();
       saveNow({force: true});
+      if (isStale("Not deleted")) return;
       const {deleted} = await openDelete(ctx, draft, {
         returnFocus: menu.querySelector("summary"),
+        isCurrent,
         onCommitted: () => {
           frozen = true;
           clearTimeout(timer);
@@ -867,12 +885,14 @@ export async function writeView(ctx, id) {
   }
 
   async function onDiscard() {
+    if (isStale("Not discarded")) return;
     const what =
       draft.kind === "edit" ? "your unpublished changes" : "this draft";
     const synced = ctx.sync
       ? " (the synced copy on your other devices too)"
       : "";
     if (!confirm(`Discard ${what}${synced}? This cannot be undone.`)) return;
+    if (isStale("Not discarded")) return; // changed while the question was open
     frozen = true;
     clearTimeout(timer);
     clearTimeout(syncTimer);

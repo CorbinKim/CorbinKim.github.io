@@ -28,6 +28,18 @@ function removeSyncedCopy(ctx, id) {
 /** A problem the owner can fix (shown as-is, not a bug). */
 class UserError extends Error {}
 
+/** The dialogs stay open for a while: another tab may save a newer version of
+ *  the story meanwhile, which must be neither overwritten nor thrown away. */
+function assertCurrent(isCurrent) {
+  if (!isCurrent())
+    throw new UserError(
+      "Nothing was changed: another tab has a newer version of this story. Continue there, or reload this page to load that version here."
+    );
+}
+
+const KEPT_NOTE =
+  "Another tab saved a newer version of this story in the meantime. It was kept as a draft.";
+
 const DOT = {pending: "○", active: "…", done: "✓", fail: "✗"};
 
 function oneLine(text, max = 72) {
@@ -251,8 +263,13 @@ function resultNotice(outcome, {liveUrl, verb, successText}) {
 
 // ---- publish ------------------------------------------------------------------------
 
-/** @returns {Promise<{published: boolean}>} resolves when the dialog closes */
-export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
+/** @param {() => boolean} isCurrent  false once another tab changed the story
+ *  @returns {Promise<{published: boolean}>} resolves when the dialog closes */
+export function openPublish(
+  ctx,
+  draft,
+  {onCommitted, returnFocus, isCurrent = () => true}
+) {
   return new Promise(resolve => {
     const gh = ctx.gh;
     const isEdit = draft.kind === "edit";
@@ -458,12 +475,16 @@ export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
         const message = `${isEdit ? "Update" : "Publish"}: ${oneLine(
           draft.title
         )}${renamed ? ` (link: ${draft.slug} → ${slug})` : ""}`;
+        assertCurrent(isCurrent);
         const res = await gh.commitFiles({message, writes, deletes});
         movedFrom = renamed ? draft.slug : "";
         published = true;
+        const finished = isCurrent();
         onCommitted?.();
-        await deleteDraft(draft.id);
-        removeSyncedCopy(ctx, draft.id);
+        if (finished) {
+          await deleteDraft(draft.id);
+          removeSyncedCopy(ctx, draft.id);
+        } else dlg.body.append(h("p", {class: "notice"}, KEPT_NOTE));
 
         if (res.noChanges) {
           progress.set("commit", "done", "already up to date");
@@ -545,8 +566,13 @@ export function openPublish(ctx, draft, {onCommitted, returnFocus}) {
 
 // ---- delete --------------------------------------------------------------------------
 
-/** @returns {Promise<{deleted: boolean}>} */
-export function openDelete(ctx, draft, {onCommitted, returnFocus}) {
+/** @param {() => boolean} isCurrent  false once another tab changed the story
+ *  @returns {Promise<{deleted: boolean}>} */
+export function openDelete(
+  ctx,
+  draft,
+  {onCommitted, returnFocus, isCurrent = () => true}
+) {
   return new Promise(resolve => {
     const gh = ctx.gh;
     const ac = new AbortController();
@@ -608,14 +634,17 @@ export function openDelete(ctx, draft, {onCommitted, returnFocus}) {
       let commitSha;
       try {
         const images = await gh.listTree(`${IMAGES_DIR}/${draft.slug}`);
+        assertCurrent(isCurrent);
         const res = await gh.commitFiles({
           message: `Delete: ${oneLine(draft.title || draft.slug)}`,
           deletes: [draft.path, ...images.map(i => i.path)]
         });
         deleted = true;
+        const finished = isCurrent();
         onCommitted?.();
+        if (!finished) dlg.body.append(h("p", {class: "notice"}, KEPT_NOTE));
         // a post deleted straight from the list may have no draft in this browser
-        if (draft.id) {
+        if (draft.id && finished) {
           await deleteDraft(draft.id);
           removeSyncedCopy(ctx, draft.id);
         }

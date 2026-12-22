@@ -2,7 +2,7 @@
 import {h, clear, formatDate, formatTime} from "../dom.js";
 import {SITE_URL} from "../config.js";
 import {pullRemoteDraft} from "../syncops.js";
-import {deleteDraft, listDrafts, saveDraft} from "../store.js";
+import {deleteDraft, listDrafts, loadDraft, saveDraft} from "../store.js";
 import {draftFromRemote, listPublished, newDraft} from "../posts.js";
 import {brandLink, topBar} from "../ui.js";
 import {openDelete, openVisibility} from "./publish.js";
@@ -312,7 +312,13 @@ export function storiesView(ctx) {
         slug: post.slug,
         path: post.path
       },
-      {returnFocus: button, onCommitted: () => ctx.invalidatePublished()}
+      {
+        returnFocus: button,
+        onCommitted: () => ctx.invalidatePublished(),
+        // edits saved in another tab since the question was asked are kept
+        isCurrent: () =>
+          !existing || loadDraft(existing.id)?.updatedAt === existing.updatedAt
+      }
     );
     if (deleted && !destroyed) {
       renderDrafts();
