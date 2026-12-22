@@ -30,14 +30,12 @@ function useScrollToHash() {
 // Pictures in src/data are a path or {src, srcSet, width, height}.
 const picture = image => (typeof image === "string" ? {src: image} : image);
 
-// Same as <title> in index.html. A post page loaded directly carries the post's
-// title in its static HTML, so coming back here must set this one again.
-const TITLE = `${site.name} | Portfolio`;
-
 export default function Home() {
   useScrollToHash();
+  // A post page loaded directly carries the post's title in its static HTML, so
+  // coming back here must set the home page's again.
   useEffect(() => {
-    document.title = TITLE;
+    document.title = site.title;
   }, []);
   return (
     <main className="mt">

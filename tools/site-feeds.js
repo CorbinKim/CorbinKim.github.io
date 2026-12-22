@@ -6,6 +6,8 @@
 //                            Link unfurlers (Slack, KakaoTalk, iMessage, X ...)
 //                            do not run JavaScript, and an unknown path used to
 //                            be answered with 404.html; now they get a real page.
+//   404.html                 the app shell for unknown addresses (GitHub Pages
+//                            serves it), without the home page's canonical link
 //   feed.xml                 RSS 2.0, newest first, full text for Markdown posts
 //   sitemap.xml              home page + posts
 //   search-index.json        title / excerpt / tags / plain text, for the search
@@ -228,11 +230,18 @@ export const DEFAULT_IMAGE = {
   height: 630,
   alt: "Corbin Kim, Wireless Communications Researcher at NC State University"
 };
+const CANONICAL = /[ \t]*<link\s+rel="canonical"[\s\S]*?\/>\n?/g;
 const HEAD_TAGS = [
   /<title>[\s\S]*?<\/title>/g,
   /<meta\s+(?:name|property)="(?:title|description|og:[^"]*|twitter:[^"]*)"[\s\S]*?\/>/g,
-  /<link\s+rel="canonical"[\s\S]*?\/>/g
+  CANONICAL
 ];
+
+/** The home page as 404.html: the same app, which then draws "Page not found",
+ *  but an unknown address must not claim to be the home page. */
+export function notFoundPage(home) {
+  return home.replace(CANONICAL, "");
+}
 
 /** <link> hints that start fetching the files a post page needs before the
  *  app asks for them (the post body chunk, KaTeX's stylesheet): `.js` files get
@@ -705,16 +714,15 @@ export function siteFeeds(options) {
           })
         );
       }
-      fs.writeFileSync(
-        shellFile,
-        withNoscript(
-          shell,
-          homeNoscript(posts, {
-            siteName,
-            intro: shellDescription(shell) || esc(siteDescription)
-          })
-        )
+      const home = withNoscript(
+        shell,
+        homeNoscript(posts, {
+          siteName,
+          intro: shellDescription(shell) || esc(siteDescription)
+        })
       );
+      out("index.html", home);
+      out("404.html", notFoundPage(home));
       const moved = redirectPages(posts);
       for (const [from, post] of moved)
         out(`blog/${from}/index.html`, redirectPage(post, {siteUrl}));
