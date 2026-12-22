@@ -13,7 +13,7 @@ colors:
   fb-blue: "#1876f2"
   meta-link: "#385898"
   oculus-purple: "#a121ce"
-  success: "#31a24c"
+  success: "#24803c"
   success-bg: "#24e400"
   attention: "#f2a918"
   warning: "#f7b928"
@@ -386,10 +386,10 @@ Optimistic VF — Meta's variable display face — anchors the entire system, ra
 - **Charcoal** ({colors.charcoal}): Tertiary body text and form-button labels.
 - **Slate** ({colors.slate}): Section-header copy and supporting microcopy.
 - **Steel** ({colors.steel}): Quieter caption text and footer link hierarchy.
-- **Stone** ({colors.stone}): Disabled or de-emphasized labels.
+- **Stone** ({colors.stone}): Disabled or de-emphasized labels. Only 3.07:1 on `{colors.canvas}`, so never for text that must be read on white (use `{colors.steel}`, 5.39:1); it does pass on the navy strip (5.76:1).
 
 ### Semantic
-- **Success** ({colors.success}): "In stock", "Free returns" affirmations.
+- **Success** ({colors.success}): "In stock", "Free returns" affirmations. Darkened from Meta's #31a24c so the white `badge-success` label meets WCAG AA (4.97:1, was 3.28:1).
 - **Attention** ({colors.attention}): Mid-priority alerts and timed callouts.
 - **Warning** ({colors.warning}): Promotional banners ("Get 25% off…") and limited-time tags.
 - **Critical** ({colors.critical}): Validation errors, destructive feedback.
@@ -615,7 +615,7 @@ The system runs predominantly flat. Elevation is reserved for two interaction la
 - Background `{colors.canvas}`, rounded `{rounded.xl}`, padding `{spacing.xxl}`, border `1px solid {colors.hairline-soft}`. Avatar circle 40px, byline in `{typography.body-sm-bold}`, quote in `{typography.body-md}`.
 
 **`footer-region`** — Dense multi-column site footer.
-- Background `{colors.canvas}`, top border `1px solid {colors.hairline-soft}`, padding `{spacing.section} {spacing.xxl}`. Six column groups with section headings in `{typography.body-sm-bold}` `{colors.ink}` and link lists in `{typography.body-sm}` `{colors.steel}`. Bottom row contains language picker, region selector, legal links in `{typography.caption}` `{colors.stone}`.
+- Background `{colors.canvas}`, top border `1px solid {colors.hairline-soft}`, padding `{spacing.section} {spacing.xxl}`. Six column groups with section headings in `{typography.body-sm-bold}` `{colors.ink}` and link lists in `{typography.body-sm}` `{colors.steel}`. Bottom row contains language picker, region selector, legal links in `{typography.caption}` `{colors.steel}` (stone is too light for 12px text on white).
 
 ## Do's and Don'ts
 
