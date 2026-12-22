@@ -5,9 +5,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  articleNoscript,
   cleanRedirects,
+  clip,
+  description,
+  homeNoscript,
+  shellDescription,
+  withNoscript,
   plainText,
+  postAssets,
   postPage,
+  preloadTags,
   readPosts,
   redirectPage,
   redirectPages,
@@ -128,18 +136,50 @@ test("postPage: replaces the site's head tags with the post's, keeps the rest", 
   assert.match(html, /<meta charset="utf-8" \/>/);
 });
 
-test("postPage: no cover -> small card and the default image; no excerpt -> text", () => {
+test("postPage: no cover -> the default image (wide card); no excerpt -> text", () => {
   const post = readPosts(fixture()).find(p => p.slug === "older");
-  const html = postPage(SHELL, post, SITE);
-  assert.match(html, /name="twitter:card" content="summary"/);
+  const html = postPage(SHELL, post, SITE); // defaultImage given as a plain path
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
   assert.match(
     html,
     /og:image" content="https:\/\/example.github.io\/profile.png"/
   );
+  assert.doesNotMatch(html, /og:image:width|og:image:alt/);
   assert.match(
     html,
     /name="description" content="No excerpt here, so the first words/
   );
+});
+
+test("postPage: the built-in default card comes with its size and alt text", () => {
+  const posts = readPosts(fixture());
+  const {defaultImage, ...site} = SITE;
+  const html = postPage(
+    SHELL,
+    posts.find(p => p.slug === "older"),
+    site
+  );
+  assert.match(
+    html,
+    /og:image" content="https:\/\/example.github.io\/og-default.png"/
+  );
+  assert.match(html, /<meta property="og:image:width" content="1200" \/>/);
+  assert.match(html, /<meta property="og:image:height" content="630" \/>/);
+  assert.match(
+    html,
+    /<meta property="og:image:alt" content="Corbin Kim, [^"]+" \/>/
+  );
+  assert.match(
+    html,
+    /<meta name="twitter:image:alt" content="Corbin Kim, [^"]+" \/>/
+  );
+  // a post with a cover keeps its cover and gets no default size/alt
+  const withCover = postPage(SHELL, posts[0], site);
+  assert.match(
+    withCover,
+    /og:image" content="https:\/\/example.github.io\/img\/blog\/newer\/cover.png"/
+  );
+  assert.doesNotMatch(withCover, /og:image:width|og:image:alt/);
 });
 
 test("postPage: JSON-LD is valid JSON and cannot close the script tag", () => {
@@ -318,4 +358,217 @@ test("redirectPages: a real post's address wins, the newer post keeps a conteste
   assert.equal(map.get("shared").slug, "newest");
   assert.equal(map.get("old-2").slug, "older");
   assert.equal(map.has("taken"), false);
+});
+
+test("postAssets: each post's body chunk and the KaTeX stylesheet", () => {
+  const bundle = {
+    "assets/index-a.js": {
+      type: "chunk",
+      fileName: "assets/index-a.js",
+      isEntry: true,
+      facadeModuleId: "/r/index.html",
+      imports: []
+    },
+    "assets/tsver-b.js": {
+      type: "chunk",
+      fileName: "assets/tsver-b.js",
+      isDynamicEntry: true,
+      facadeModuleId: "/r/src/blog/posts/tsver.md",
+      imports: ["assets/index-a.js", "assets/shared-c.js"]
+    },
+    "assets/hand-d.js": {
+      type: "chunk",
+      fileName: "assets/hand-d.js",
+      isDynamicEntry: true,
+      facadeModuleId: "C:\\r\\src\\blog\\posts\\hand.mdx",
+      imports: []
+    },
+    "assets/shared-c.js": {
+      type: "chunk",
+      fileName: "assets/shared-c.js",
+      facadeModuleId: null,
+      imports: []
+    },
+    "assets/editor-e.js": {
+      type: "chunk",
+      fileName: "assets/editor-e.js",
+      isDynamicEntry: true,
+      facadeModuleId: "/r/src/admin/editor.js",
+      imports: []
+    },
+    "assets/katex-f.css": {
+      type: "asset",
+      fileName: "assets/katex-f.css",
+      names: ["katex.css"],
+      originalFileNames: ["node_modules/katex/dist/katex.min.css"]
+    },
+    "assets/index-g.css": {
+      type: "asset",
+      fileName: "assets/index-g.css",
+      names: ["index.css"],
+      originalFileNames: []
+    }
+  };
+  const {bodyFiles, bodyCss} = postAssets(bundle, "/");
+  assert.deepEqual(Object.fromEntries(bodyFiles), {
+    tsver: ["/assets/tsver-b.js", "/assets/shared-c.js"],
+    hand: ["/assets/hand-d.js"]
+  });
+  assert.deepEqual(bodyCss, ["/assets/katex-f.css"]);
+});
+
+test("postPage: preload hints for the body chunk and stylesheet", () => {
+  const post = readPosts(fixture())[0];
+  const html = postPage(SHELL, post, {
+    ...SITE,
+    preload: ["/assets/newer-1.js", "/assets/katex-2.css", "/assets/newer-1.js"]
+  });
+  assert.equal(
+    (
+      html.match(
+        /<link rel="modulepreload" crossorigin href="\/assets\/newer-1.js" \/>/g
+      ) || []
+    ).length,
+    1
+  );
+  assert.match(
+    html,
+    /<link rel="preload" as="style" crossorigin href="\/assets\/katex-2.css" \/>/
+  );
+  // without the option: no hints (and nothing else changes)
+  assert.doesNotMatch(postPage(SHELL, post, SITE), /preload/);
+  assert.deepEqual(preloadTags(['/a".js']), [
+    '<link rel="modulepreload" crossorigin href="/a&quot;.js" />'
+  ]);
+});
+
+const DT_BODY =
+  "- Authors: Gürses et al.\n- Venue: IEEE Communications Magazine, 2025\n\n# Introduction\n\n## Background and motivation\n\nAutonomous vehicle networks (AVN) must adapt.\nSecond line.\n\n| a | b |\n| - | - |\n| c | d |\n";
+
+test("plainText: blocks, list items and table cells are separate words", () => {
+  assert.equal(
+    plainText(DT_BODY),
+    "Authors: Gürses et al. Venue: IEEE Communications Magazine, 2025 Introduction Background and motivation Autonomous vehicle networks (AVN) must adapt. Second line. a b c d"
+  );
+  assert.equal(plainText("a  \nb"), "a b"); // hard line break
+  assert.equal(plainText("**bold**text and `code`"), "boldtext and code");
+});
+
+test("description: excerpt, else the prose (no metadata list, headings, tables)", () => {
+  assert.equal(description({excerpt: "Given", body: DT_BODY}), "Given");
+  assert.equal(
+    description({excerpt: "", body: DT_BODY}),
+    "Autonomous vehicle networks (AVN) must adapt. Second line."
+  );
+  // no paragraph at all: falls back to all the text
+  assert.equal(
+    description({excerpt: "", body: "# Only\n\n- a\n- b"}),
+    "Only a b"
+  );
+});
+
+test("clip: word boundary, ellipsis, never longer than max", () => {
+  const long = "word ".repeat(80).trim();
+  const out = clip(long, 200);
+  assert.ok(out.length <= 200, out.length);
+  assert.match(out, /word\u2026$/);
+  assert.equal(clip("short", 200), "short");
+  assert.equal(clip("x".repeat(300), 10), "xxxxxxxxx\u2026");
+});
+
+test("withNoscript replaces the shell's <noscript>, or adds one", () => {
+  const shell =
+    '<html><head></head><body>\n<noscript>You need to enable JavaScript to run this app.</noscript>\n<div id="root"></div></body></html>';
+  const out = withNoscript(shell, "<p>Hi $& $1</p>");
+  assert.equal(
+    out,
+    '<html><head></head><body>\n<noscript><p>Hi $& $1</p></noscript>\n<div id="root"></div></body></html>'
+  );
+  assert.match(
+    withNoscript("<body class=x><div></div></body>", "<p>A</p>"),
+    /^<body class=x>\n {4}<noscript><p>A<\/p><\/noscript><div>/
+  );
+  // a "</noscript" in the content (e.g. in an alt attribute) cannot end it early
+  const evil = withNoscript(
+    shell,
+    '<img alt="</noscript><script>x()</script>">'
+  );
+  assert.equal((evil.match(/<\/noscript/gi) || []).length, 1);
+});
+
+test("articleNoscript: the post rendered (math as MathML, tables in a scroll box)", () => {
+  const post = {
+    slug: "p",
+    ext: ".md",
+    title: "T <x>",
+    date: "2026-11-24",
+    excerpt: "",
+    tags: ["A & B"],
+    cover: "/img/blog/p/c.png",
+    body: "Text $x^2$\n\n$$\ny=1\n$$\n\n| a |\n| - |\n| 1 |\n\n<script>alert(1)</script>"
+  };
+  const html = articleNoscript(post, {siteName: "Corbin Kim"});
+  assert.match(html, /<h1>T &lt;x&gt;<\/h1>/);
+  assert.match(html, /November 24, 2026/);
+  assert.match(
+    html,
+    /<span class="mt-badge mt-badge--neutral">A &amp; B<\/span>/
+  );
+  assert.match(html, /<img src="\/img\/blog\/p\/c.png" alt="" \/>/);
+  assert.match(html, /<math[^>]*>[\s\S]*<\/math>/);
+  assert.match(html, /<math[^>]*display="block"/);
+  assert.match(html, /<div class="mt-table-scroll" tabindex="0"><table>/);
+  assert.doesNotMatch(html, /<script/);
+  // hand-written .mdx: excerpt only
+  const mdx = articleNoscript(
+    {...post, ext: ".mdx", excerpt: "Just <this>", body: "<X />"},
+    {siteName: "Corbin Kim"}
+  );
+  assert.match(
+    mdx,
+    /<div class="mt-article-body"><p>Just &lt;this&gt;<\/p><\/div>/
+  );
+});
+
+test("postPage: the shell's <noscript> becomes the article", () => {
+  const post = readPosts(fixture())[0];
+  const shell = SHELL.replace(
+    "<body>",
+    "<body><noscript>You need to enable JavaScript to run this app.</noscript>"
+  );
+  const html = postPage(shell, post, SITE);
+  assert.doesNotMatch(html, /You need to enable JavaScript/);
+  assert.equal((html.match(/<noscript>/g) || []).length, 1);
+  assert.match(
+    html,
+    /<noscript>[\s\S]*<article class="mt-article">[\s\S]*Body with[\s\S]*<\/noscript>/
+  );
+});
+
+test("homeNoscript: intro and every post with its link, date and description", () => {
+  const posts = readPosts(fixture());
+  const html = homeNoscript(posts, {
+    siteName: "Corbin Kim",
+    intro: "Hello &amp; welcome"
+  });
+  assert.match(html, /<h1 class="mt-h2">Corbin Kim<\/h1>/);
+  assert.match(html, /<p class="mt-sub">Hello &amp; welcome<\/p>/);
+  assert.deepEqual(
+    [...html.matchAll(/href="(\/blog\/[^"]+)"/g)].map(m => m[1]),
+    ["/blog/newer/", "/blog/hand/", "/blog/older/"]
+  );
+  assert.match(html, /Oct 2026/);
+  assert.match(html, /<p class="mt-writing-excerpt">Short &amp; sweet<\/p>/);
+  assert.match(html, /No excerpt here, so the first words/);
+  assert.match(html, /href="\/feed.xml"/);
+});
+
+test("shellDescription reads index.html's description", () => {
+  assert.equal(
+    shellDescription(
+      '<meta\n      name="description"\n      content="A &amp; B <c>"\n    />'
+    ),
+    "A &amp; B &lt;c>"
+  );
+  assert.equal(shellDescription("<head></head>"), "");
 });

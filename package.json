@@ -19,7 +19,7 @@
     "preview": "vite preview",
     "build:admin": "vite build --config vite.admin.config.js",
     "preview:admin": "vite preview --config vite.admin.config.js",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "format": "prettier --write \"./**/*.{js,jsx,css,json,scss}\"",
     "check-format": "prettier -c \"./**/*.{js,jsx,css,json,scss}\""
   },
@@ -37,7 +37,8 @@
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "unified": "^11.0.5",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "yaml": "^2.9.1"
   },
   "overrides": {
     "katex": "$katex"

@@ -1,9 +1,10 @@
-import React, {useEffect} from "react";
+import React, {Suspense, useEffect} from "react";
 import {Link, useParams} from "react-router-dom";
 import "./Blog.scss";
 import "./Extras.scss";
 import {site} from "../data/site";
 import Comments from "./Comments";
+import NotFound from "./NotFound";
 import {getPost} from "./postRegistry";
 
 function formatDate(iso) {
@@ -35,22 +36,11 @@ export default function BlogPost() {
 
   if (!post) {
     return (
-      <main className="mt mt-blog">
-        <nav className="mt-nav">
-          <Link className="mt-wordmark" to="/">
-            {site.name}
-          </Link>
-          <Link className="mt-nav-back" to="/#writing">
-            ← Back
-          </Link>
-        </nav>
-        <section className="mt-section">
-          <h1 className="mt-h2">Post not found</h1>
-          <p className="mt-sub">
-            <Link to="/#writing">Back to Writing</Link>
-          </p>
-        </section>
-      </main>
+      <NotFound
+        title="Post not found"
+        linkTo="/#writing"
+        linkLabel="Back to Writing"
+      />
     );
   }
 
@@ -93,7 +83,11 @@ export default function BlogPost() {
         )}
 
         <div className="mt-article-body">
-          <Component />
+          {/* the body is fetched on demand (see postRegistry.js); the
+              placeholder keeps the footer from jumping up meanwhile */}
+          <Suspense fallback={<div className="mt-article-loading" />}>
+            <Component />
+          </Suspense>
         </div>
       </article>
 
