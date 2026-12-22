@@ -1,5 +1,5 @@
 import React from "react";
-import {Routes, Route, Navigate} from "react-router-dom";
+import {Routes, Route, Navigate} from "react-router";
 import Home from "./home/Home";
 import BlogPost from "./blog/BlogPost";
 import NotFound from "./blog/NotFound";

@@ -64,7 +64,7 @@ const blogImages = createBlogImages({
 // compiles .md as plain Markdown (no JSX/expressions, raw HTML dropped) and
 // .mdx as MDX, using the same plugin lists.
 //
-// React 16.14+ ships react/jsx-runtime, so we use the automatic JSX runtime
+// React ships react/jsx-runtime, so we use the automatic JSX runtime
 // (Vite's default) for both the hand-written components and MDX's compiled
 // output — existing files still explicitly `import React`, which is harmless
 // under the automatic runtime.

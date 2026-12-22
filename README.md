@@ -6,7 +6,7 @@ projects, publications, awards) live at **https://corbinkim.github.io**.
 
 ## Stack
 
-- [Vite](https://vitejs.dev/) + [React](https://react.dev/) 16
+- [Vite](https://vitejs.dev/) + [React](https://react.dev/) 19
 - [Sass](https://sass-lang.com/) for styling
 - Deployed to GitHub Pages via GitHub Actions
 

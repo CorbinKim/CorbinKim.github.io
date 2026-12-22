@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {evaluate} from "@mdx-js/mdx";
-import runtime from "react/jsx-runtime.js";
+import runtime from "react/jsx-runtime";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import postFrontmatter, {
