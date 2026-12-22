@@ -97,15 +97,9 @@
     />
     <link rel="manifest" href="/manifest.json" />
 
-    <!-- Montserrat is Meta's documented open fallback for Optimistic VF
-         (see DESIGN.md typography). Weights: 300 editorial subheads,
-         400 body, 500 display headings, 700 buttons/emphasis. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Fonts (Montserrat, IBM Plex Mono) are self-hosted: src/fonts.css.
+         No font preload on purpose: the stylesheet is small and same-origin,
+         and measured with throttling a preload delayed the first paint. -->
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

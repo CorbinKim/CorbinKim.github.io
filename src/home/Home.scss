@@ -26,8 +26,8 @@ $warning: #f7b928; // badge-promo-yellow
 $success: #31a24c; // badge-success
 
 // --- Type (Optimistic VF → Montserrat fallback chain, DESIGN.md) ---
-$font: "Optimistic VF", "Montserrat", -apple-system, BlinkMacSystemFont,
-  "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+$font: "Optimistic VF", "Montserrat Variable", "Montserrat", -apple-system,
+  BlinkMacSystemFont, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 // retro-tech accent face for dates, periods, badges, banner microcopy
 $font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
 

@@ -1,11 +1,12 @@
 // Live preview: the story as it will look on the site, in an isolated frame.
 //
-// The frame gets the portfolio's own stylesheets (Home.scss, Blog.scss, KaTeX)
-// and the same markup as src/blog/BlogPost.jsx / src/home/Writing.jsx, so what
+// The frame gets the portfolio's own stylesheets (fonts, Home.scss, Blog.scss,
+// KaTeX) and the same markup as src/blog/BlogPost.jsx / src/home/Writing.jsx, so what
 // you see is what readers get. It is a same-origin <iframe sandbox> WITHOUT
 // allow-scripts: nothing in it can run script, while this page can still update
 // its DOM (so typing does not reload the frame or lose its scroll position).
 // Loaded lazily, with the editor.
+import fontsCss from "../fonts.css?inline";
 import katexCss from "katex/dist/katex.min.css?inline";
 import homeCss from "../home/Home.scss?inline";
 import blogCss from "../blog/Blog.scss?inline";
@@ -14,9 +15,6 @@ import indexCss from "../index.css?inline";
 import {siteAsset} from "./config.js";
 import {h} from "./dom.js";
 import {renderBody} from "./markdown.js";
-
-const FONTS =
-  "https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap";
 
 // Same date handling as the site (a date-only string is a LOCAL date).
 function parseDate(iso) {
@@ -121,8 +119,7 @@ function cardView({title, date, excerpt, tags, cover, images}) {
 const SRCDOC = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="${FONTS}">
-<style>${katexCss}</style><style>${indexCss}</style>
+<style>${fontsCss}</style><style>${katexCss}</style><style>${indexCss}</style>
 <style>${homeCss}</style><style>${blogCss}</style><style>${extrasCss}</style>
 <style>a{pointer-events:none}</style>
 </head><body><div id="root"></div></body></html>`;

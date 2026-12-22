@@ -5,6 +5,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@milkdown/crepe": "7.22.3",
     "@milkdown/kit": "7.22.3",
     "katex": "^0.19.0",
