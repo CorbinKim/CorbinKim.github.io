@@ -6,8 +6,10 @@
 //                            Link unfurlers (Slack, KakaoTalk, iMessage, X ...)
 //                            do not run JavaScript, and an unknown path used to
 //                            be answered with 404.html; now they get a real page.
+//   index.html               the home page, plus structured data and <noscript>
 //   404.html                 the app shell for unknown addresses (GitHub Pages
-//                            serves it), without the home page's canonical link
+//                            serves it), without the home page's canonical
+//                            link and structured data
 //   feed.xml                 RSS 2.0, newest first, full text for Markdown posts
 //   sitemap.xml              home page + posts
 //   search-index.json        title / excerpt / tags / plain text, for the search
@@ -39,6 +41,7 @@ import {
 import remarkCallouts from "../plugins/remark-callouts.js";
 import {parse} from "../src/admin/frontmatter.js";
 import {srcSet} from "./blog-images.js";
+import {homeJsonLd, personId} from "./structured-data.js";
 
 const slugOf = file => file.replace(/\.mdx?$/, "");
 
@@ -237,6 +240,19 @@ const HEAD_TAGS = [
   CANONICAL
 ];
 
+/** JSON cannot contain "</script>": "<" is escaped. */
+const jsonLdTag = data =>
+  `<script type="application/ld+json">${JSON.stringify(data).replace(
+    /</g,
+    "\\u003c"
+  )}</script>`;
+
+/** The home page with its structured data (WebSite + Person) in <head>. */
+export function homePage(html, {siteUrl}) {
+  const tag = jsonLdTag(homeJsonLd(siteUrl));
+  return html.replace("</head>", () => `  ${tag}\n  </head>`);
+}
+
 /** The home page as 404.html: the same app, which then draws "Page not found",
  *  but an unknown address must not claim to be the home page. */
 export function notFoundPage(home) {
@@ -325,7 +341,12 @@ export function postPage(
     url,
     mainEntityOfPage: url,
     image: [image],
-    author: {"@type": "Person", name: siteName},
+    author: {
+      "@type": "Person",
+      "@id": personId(siteUrl),
+      name: siteName,
+      url: `${siteUrl}/`
+    },
     ...(post.date ? {datePublished: post.date} : {}),
     ...(post.tags.length ? {keywords: post.tags.join(", ")} : {})
   };
@@ -358,11 +379,7 @@ export function postPage(
     `<meta name="twitter:image" content="${esc(image)}" />`,
     ...(post.cover && cover ? coverPreloadTag(cover.srcSet) : []),
     ...preloadTags(preload),
-    // JSON cannot contain "</script>": "<" is escaped
-    `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
-      /</g,
-      "\\u003c"
-    )}</script>`
+    jsonLdTag(jsonLd)
   ].join("\n    ");
   html = withNoscript(html, articleNoscript(post, {siteName}));
   return html.replace("</head>", () => `    ${head}\n  </head>`);
@@ -721,7 +738,7 @@ export function siteFeeds(options) {
           intro: shellDescription(shell) || esc(siteDescription)
         })
       );
-      out("index.html", home);
+      out("index.html", homePage(home, {siteUrl}));
       out("404.html", notFoundPage(home));
       const moved = redirectPages(posts);
       for (const [from, post] of moved)
