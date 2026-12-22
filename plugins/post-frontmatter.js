@@ -13,7 +13,8 @@
 // ({width, height, srcSet}, see tools/blog-images.js) when `images` is given
 // and the cover is a blog picture, else null; and `hasMath`: whether the post
 // has any $...$ / $$...$$ / \begin{equation} math, so KaTeX's stylesheet is
-// only loaded for posts that need it.
+// only loaded for posts that need it; and `paperReview` (see
+// src/blog/postTitle.js), which the page title depends on.
 //
 // The module gets a virtual id ending in ".js" so the Markdown/MDX plugins
 // (which strip queries and look at the extension) never compile it as a post.
@@ -23,6 +24,7 @@ import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import {unified} from "unified";
 import {parse as parseYaml} from "yaml";
+import {isPaperReview} from "../src/blog/postTitle.js";
 import {srcSet} from "../tools/blog-images.js";
 import {wrapRawEnvironments} from "./math-env.js";
 
@@ -68,7 +70,8 @@ export async function frontmatterModule(source, {images} = {}) {
   return (
     `export default ${JSON.stringify(data ?? null)};\n` +
     `export const coverImage = ${JSON.stringify(coverImage)};\n` +
-    `export const hasMath = ${hasMath(source)};\n`
+    `export const hasMath = ${hasMath(source)};\n` +
+    `export const paperReview = ${isPaperReview(source)};\n`
   );
 }
 

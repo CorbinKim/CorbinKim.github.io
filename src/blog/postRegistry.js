@@ -20,7 +20,7 @@
 // compiled (into their own chunk), so `draft` is not a privacy feature.
 
 // {default: front matter, coverImage: {width, height, srcSet} | null,
-//  hasMath: boolean}
+//  hasMath: boolean, paperReview: boolean}
 const heads = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
   query: "?frontmatter",
   eager: true
@@ -45,6 +45,7 @@ export const posts = Object.entries(heads)
       title: fm.title || slug,
       date: fm.date || null,
       excerpt: fm.excerpt || "",
+      paperReview: head.paperReview,
       // optional header picture (a site path such as /img/blog/<slug>/cover.png)
       cover: fm.cover || "",
       // its size and WebP copies, made at build time (tools/blog-images.js)

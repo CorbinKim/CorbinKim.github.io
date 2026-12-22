@@ -6,6 +6,10 @@
 //                            Link unfurlers (Slack, KakaoTalk, iMessage, X ...)
 //                            do not run JavaScript, and an unknown path used to
 //                            be answered with 404.html; now they get a real page.
+//   index.html               the home page, plus structured data and <noscript>
+//   404.html                 the app shell for unknown addresses (GitHub Pages
+//                            serves it), without the home page's canonical
+//                            link and structured data
 //   feed.xml                 RSS 2.0, newest first, full text for Markdown posts
 //   sitemap.xml              home page + posts
 //   search-index.json        title / excerpt / tags / plain text, for the search
@@ -36,11 +40,13 @@ import {
 } from "../plugins/math-env.js";
 import remarkCallouts from "../plugins/remark-callouts.js";
 import {parse} from "../src/admin/frontmatter.js";
+import {isPaperReview, pageTitle, shareTitle} from "../src/blog/postTitle.js";
 import {srcSet} from "./blog-images.js";
+import {homeJsonLd, personId} from "./structured-data.js";
 
 const slugOf = file => file.replace(/\.mdx?$/, "");
 
-/** @returns {Array<{slug, ext, title, date, excerpt, tags, cover, body}>} newest first */
+/** @returns {Array<{slug, ext, title, date, excerpt, tags, cover, paperReview, body}>} newest first */
 // `redirect_from: [old-slug, ...]` in a post's front matter: earlier addresses of
 // the post (the editor adds the old one when a post's link is changed). Anything
 // that could not be a single path segment is ignored.
@@ -73,6 +79,7 @@ export function readPosts(dir) {
         excerpt: String(data.excerpt || ""),
         tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
         cover: typeof data.cover === "string" ? data.cover : "",
+        paperReview: isPaperReview(body),
         redirectFrom: cleanRedirects(data.redirect_from),
         body
       });
@@ -228,11 +235,31 @@ export const DEFAULT_IMAGE = {
   height: 630,
   alt: "Corbin Kim, Wireless Communications Researcher at NC State University"
 };
+const CANONICAL = /[ \t]*<link\s+rel="canonical"[\s\S]*?\/>\n?/g;
 const HEAD_TAGS = [
   /<title>[\s\S]*?<\/title>/g,
   /<meta\s+(?:name|property)="(?:title|description|og:[^"]*|twitter:[^"]*)"[\s\S]*?\/>/g,
-  /<link\s+rel="canonical"[\s\S]*?\/>/g
+  CANONICAL
 ];
+
+/** JSON cannot contain "</script>": "<" is escaped. */
+const jsonLdTag = data =>
+  `<script type="application/ld+json">${JSON.stringify(data).replace(
+    /</g,
+    "\\u003c"
+  )}</script>`;
+
+/** The home page with its structured data (WebSite + Person) in <head>. */
+export function homePage(html, {siteUrl}) {
+  const tag = jsonLdTag(homeJsonLd(siteUrl));
+  return html.replace("</head>", () => `  ${tag}\n  </head>`);
+}
+
+/** The home page as 404.html: the same app, which then draws "Page not found",
+ *  but an unknown address must not claim to be the home page. */
+export function notFoundPage(home) {
+  return home.replace(CANONICAL, "");
+}
 
 /** <link> hints that start fetching the files a post page needs before the
  *  app asks for them (the post body chunk, KaTeX's stylesheet): `.js` files get
@@ -275,7 +302,8 @@ export function postPage(
   for (const re of HEAD_TAGS) html = html.replace(re, "");
   const url = postUrl(siteUrl, post.slug);
   const desc = description(post);
-  const title = `${post.title} | ${siteName}`;
+  const title = pageTitle(post, siteName);
+  const shared = shareTitle(post);
   const image = absolute(siteUrl, post.cover || defaultImage.src);
   // the default card's size and description are known; a cover's size is
   // known when the build measured it
@@ -316,7 +344,12 @@ export function postPage(
     url,
     mainEntityOfPage: url,
     image: [image],
-    author: {"@type": "Person", name: siteName},
+    author: {
+      "@type": "Person",
+      "@id": personId(siteUrl),
+      name: siteName,
+      url: `${siteUrl}/`
+    },
     ...(post.date ? {datePublished: post.date} : {}),
     ...(post.tags.length ? {keywords: post.tags.join(", ")} : {})
   };
@@ -328,7 +361,7 @@ export function postPage(
     `<meta property="og:type" content="article" />`,
     `<meta property="og:site_name" content="${esc(siteName)}" />`,
     `<meta property="og:url" content="${esc(url)}" />`,
-    `<meta property="og:title" content="${esc(post.title)}" />`,
+    `<meta property="og:title" content="${esc(shared)}" />`,
     `<meta property="og:description" content="${esc(desc)}" />`,
     `<meta property="og:image" content="${esc(image)}" />`,
     ...imageMeta,
@@ -344,16 +377,12 @@ export function postPage(
     ),
     // covers and the default card (1200x630) are both wide pictures
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${esc(post.title)}" />`,
+    `<meta name="twitter:title" content="${esc(shared)}" />`,
     `<meta name="twitter:description" content="${esc(desc)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
     ...(post.cover && cover ? coverPreloadTag(cover.srcSet) : []),
     ...preloadTags(preload),
-    // JSON cannot contain "</script>": "<" is escaped
-    `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
-      /</g,
-      "\\u003c"
-    )}</script>`
+    jsonLdTag(jsonLd)
   ].join("\n    ");
   html = withNoscript(html, articleNoscript(post, {siteName}));
   return html.replace("</head>", () => `    ${head}\n  </head>`);
@@ -705,16 +734,15 @@ export function siteFeeds(options) {
           })
         );
       }
-      fs.writeFileSync(
-        shellFile,
-        withNoscript(
-          shell,
-          homeNoscript(posts, {
-            siteName,
-            intro: shellDescription(shell) || esc(siteDescription)
-          })
-        )
+      const home = withNoscript(
+        shell,
+        homeNoscript(posts, {
+          siteName,
+          intro: shellDescription(shell) || esc(siteDescription)
+        })
       );
+      out("index.html", homePage(home, {siteUrl}));
+      out("404.html", notFoundPage(home));
       const moved = redirectPages(posts);
       for (const [from, post] of moved)
         out(`blog/${from}/index.html`, redirectPage(post, {siteUrl}));

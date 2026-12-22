@@ -8,6 +8,7 @@ cover: "/img/blog/tsver/screenshot-2026-11-24-at-4-22-13-pm-96fbe148.png"
 
 - Authors: Strong et al.
 - Venue: EMNLP 2025
+- Paper: [TSVer: A Benchmark for Fact Verification Against Time-Series Evidence](https://aclanthology.org/2025.emnlp-main.1519/)
 
 # 1. Research Problem
 
@@ -19,11 +20,11 @@ A claim about a numerical trend may depend on which time series is used and whic
 
 The dataset contains **304 real-world claims** collected from **41 fact-checking organizations** and a curated collection of **400 time series**. Claims are annotated with relevant evidence periods, a verdict, and a written justification. The four verdict classes are *SUPPORTS, REFUTES, NOT ENOUGH INFO*, and *CONFLICTING EVIDENCE/CHERRY-PICKING*; REFUTES represents 53.95% of the claims. Figure 1 illustrates the evaluation unit: a claim is paired with time-series evidence, selected periods, a verdict, and a justification.
 
-![](/img/blog/tsver/image-3751e0be.png)
+![Example TSVer claim with time-series evidence, a refuted verdict, and a written justification](/img/blog/tsver/image-3751e0be.png)
 
 The dataset construction process first collects and filters claims, extracts time series, and pre-aligns likely evidence; human annotators then select relevant series and periods before another group assigns verdicts and writes justifications. Figure 2 shows this pipeline.
 
-![](/img/blog/tsver/image-69c29d46.png)
+![TSVer data collection pipeline from ClaimReview and Our World in Data to the final dataset](/img/blog/tsver/image-69c29d46.png)
 
 # 3. Why the Evaluation has Three Parts
 

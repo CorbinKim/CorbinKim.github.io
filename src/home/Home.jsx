@@ -1,5 +1,4 @@
 import React, {useEffect} from "react";
-import {useLocation} from "react-router";
 import "./Home.scss";
 import {site, social, researchInterests} from "../data/site";
 import {timeline, awards, publications} from "../data/resume";
@@ -15,29 +14,14 @@ const NAV = [
   {label: "Writing", href: "#writing"}
 ];
 
-// An in-app link to "/#writing" (a post's "← Back", the /blog redirect) or a
-// fresh load of such an address: the browser looks for the anchor before React
-// has drawn the page, so scroll to it once the section exists.
-function useScrollToHash() {
-  const {hash, key} = useLocation();
-  useEffect(() => {
-    if (!hash) return;
-    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
-    if (el) el.scrollIntoView();
-  }, [hash, key]);
-}
-
 // Pictures in src/data are a path or {src, srcSet, width, height}.
 const picture = image => (typeof image === "string" ? {src: image} : image);
 
-// Same as <title> in index.html. A post page loaded directly carries the post's
-// title in its static HTML, so coming back here must set this one again.
-const TITLE = `${site.name} | Portfolio`;
-
 export default function Home() {
-  useScrollToHash();
+  // A post page loaded directly carries the post's title in its static HTML, so
+  // coming back here must set the home page's again.
   useEffect(() => {
-    document.title = TITLE;
+    document.title = site.title;
   }, []);
   return (
     <main className="mt">
