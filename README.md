@@ -202,6 +202,7 @@ with the file name and what to write instead when `draft` is not a plain
 
 ```bash
 npm test                         # unit tests (node:test)
+npm run build && npm run smoke   # open the built pages in headless Chrome
 node test/mock-github-server.js 8787   # local mock of the GitHub API
 VITE_ADMIN_API_BASE=http://127.0.0.1:8787 npm run dev   # point /admin/ at it
 ```
