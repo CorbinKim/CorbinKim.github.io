@@ -19,19 +19,19 @@
 // compiled (into their own chunk), so `draft` is not a privacy feature.
 import {lazy} from "react";
 
-const frontmatters = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
+// {default: front matter, coverImage: {width, height, srcSet} | null}
+const heads = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
   query: "?frontmatter",
-  import: "default",
   eager: true
 });
 const bodies = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"]);
 
 const loadKatexCss = () => import("katex/dist/katex.min.css");
 
-export const posts = Object.entries(frontmatters)
-  .map(([path, frontmatter]) => {
+export const posts = Object.entries(heads)
+  .map(([path, head]) => {
     const slug = path.replace("./posts/", "").replace(/\.mdx?$/, "");
-    const fm = frontmatter || {};
+    const fm = head.default || {};
     const load = bodies[path];
     return {
       slug,
@@ -43,6 +43,8 @@ export const posts = Object.entries(frontmatters)
       excerpt: fm.excerpt || "",
       // optional header picture (a site path such as /img/blog/<slug>/cover.png)
       cover: fm.cover || "",
+      // its size and WebP copies, made at build time (tools/blog-images.js)
+      coverImage: (fm.cover && head.coverImage) || null,
       tags: fm.tags || [],
       draft: fm.draft === true
     };

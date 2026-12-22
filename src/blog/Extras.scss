@@ -46,6 +46,19 @@ $font-mono: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace;
     border: 1px solid $hairline-soft;
     margin-top: 10px;
   }
+  // the thumbnail as <picture> (WebP copy, src/blog/Picture.jsx): the box is
+  // the <picture>, the <img> fills it
+  > picture.mt-writing-thumb {
+    display: block;
+    overflow: hidden;
+
+    > img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
 }
 
 @media (max-width: 640px) {

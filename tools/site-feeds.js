@@ -25,6 +25,7 @@ import remarkRehype from "remark-rehype";
 import {toString} from "mdast-util-to-string";
 import {unified} from "unified";
 import rehypeFigure from "../plugins/rehype-figure.js";
+import {ARTICLE_SIZES} from "../plugins/rehype-picture.js";
 import rehypeSafeUrls from "../plugins/rehype-safe-urls.js";
 import rehypeTableScroll from "../plugins/rehype-table-scroll.js";
 import {
@@ -34,6 +35,7 @@ import {
 } from "../plugins/math-env.js";
 import remarkCallouts from "../plugins/remark-callouts.js";
 import {parse} from "../src/admin/frontmatter.js";
+import {srcSet} from "./blog-images.js";
 
 const slugOf = file => file.replace(/\.mdx?$/, "");
 
@@ -243,12 +245,26 @@ export function preloadTags(files) {
   );
 }
 
+/** <link> that starts fetching the cover's WebP copy (the largest thing on a
+ *  post's first screen) before the app renders it; the browser picks the same
+ *  width from `imagesrcset`/`imagesizes` as from the <picture> later. Browsers
+ *  without WebP skip it (`type`). */
+export function coverPreloadTag(srcSet, sizes = ARTICLE_SIZES) {
+  if (!srcSet) return [];
+  return [
+    `<link rel="preload" as="image" type="image/webp" imagesrcset="${esc(
+      srcSet
+    )}" imagesizes="${esc(sizes)}" fetchpriority="high" />`
+  ];
+}
+
 /** The built index.html with this post's metadata in <head>. `preload`: site
- *  paths of the files this post's page will load (see preloadTags). */
+ *  paths of the files this post's page will load (see preloadTags). `cover`:
+ *  the cover's {width, height, srcSet} from tools/blog-images.js, if known. */
 export function postPage(
   shell,
   post,
-  {siteUrl, siteName, defaultImage: defaultOption, preload = []}
+  {siteUrl, siteName, defaultImage: defaultOption, preload = [], cover = null}
 ) {
   const defaultImage =
     typeof defaultOption === "string"
@@ -260,9 +276,15 @@ export function postPage(
   const desc = description(post);
   const title = `${post.title} | ${siteName}`;
   const image = absolute(siteUrl, post.cover || defaultImage.src);
-  // the default card's size and description are known; a cover's are not
+  // the default card's size and description are known; a cover's size is
+  // known when the build measured it
   const imageMeta = post.cover
-    ? []
+    ? cover && cover.width
+      ? [
+          `<meta property="og:image:width" content="${esc(cover.width)}" />`,
+          `<meta property="og:image:height" content="${esc(cover.height)}" />`
+        ]
+      : []
     : [
         ...(defaultImage.width
           ? [
@@ -324,6 +346,7 @@ export function postPage(
     `<meta name="twitter:title" content="${esc(post.title)}" />`,
     `<meta name="twitter:description" content="${esc(desc)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
+    ...(post.cover && cover ? coverPreloadTag(cover.srcSet) : []),
     ...preloadTags(preload),
     // JSON cannot contain "</script>": "<" is escaped
     `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
@@ -627,7 +650,9 @@ export function siteFeeds(options) {
     siteUrl,
     siteName,
     siteDescription,
-    defaultImage = DEFAULT_IMAGE
+    defaultImage = DEFAULT_IMAGE,
+    // tools/blog-images.js service: cover sizes and WebP copies
+    images = null
   } = options;
   let outDir = "";
   let root = "";
@@ -647,7 +672,7 @@ export function siteFeeds(options) {
     generateBundle(_, bundle) {
       ({bodyFiles, bodyCss} = postAssets(bundle, base));
     },
-    closeBundle() {
+    async closeBundle() {
       const posts = readPosts(
         path.resolve(root, options.postsDir || "src/blog/posts")
       );
@@ -658,16 +683,23 @@ export function siteFeeds(options) {
         fs.mkdirSync(path.dirname(path.join(outDir, file)), {recursive: true});
         fs.writeFileSync(path.join(outDir, file), text);
       };
-      for (const post of posts)
+      for (const post of posts) {
+        const info = images && post.cover ? await images.get(post.cover) : null;
         out(
           `blog/${post.slug}/index.html`,
           postPage(shell, post, {
             siteUrl,
             siteName,
             defaultImage,
-            preload: [...(bodyFiles.get(post.slug) || []), ...bodyCss]
+            preload: [...(bodyFiles.get(post.slug) || []), ...bodyCss],
+            cover: info && {
+              width: info.width,
+              height: info.height,
+              srcSet: srcSet(info.variants)
+            }
           })
         );
+      }
       fs.writeFileSync(
         shellFile,
         withNoscript(

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  coverPreloadTag,
   articleNoscript,
   cleanRedirects,
   clip,
@@ -440,6 +441,36 @@ test("postPage: preload hints for the body chunk and stylesheet", () => {
   assert.deepEqual(preloadTags(['/a".js']), [
     '<link rel="modulepreload" crossorigin href="/a&quot;.js" />'
   ]);
+});
+
+test("postPage: a measured cover gets its size and a preload of its WebP copy", () => {
+  const post = readPosts(fixture())[0];
+  const cover = {
+    width: 1470,
+    height: 650,
+    srcSet:
+      "/img/blog/newer/cover.720w.webp 720w, /img/blog/newer/cover.1440w.webp 1440w"
+  };
+  const html = postPage(SHELL, post, {...SITE, cover});
+  assert.match(html, /<meta property="og:image:width" content="1470" \/>/);
+  assert.match(html, /<meta property="og:image:height" content="650" \/>/);
+  assert.match(
+    html,
+    /<link rel="preload" as="image" type="image\/webp" imagesrcset="\/img\/blog\/newer\/cover\.720w\.webp 720w, \/img\/blog\/newer\/cover\.1440w\.webp 1440w" imagesizes="\(max-width: 720px\) calc\(100vw - 48px\), 672px" fetchpriority="high" \/>/
+  );
+  // og:image stays the original (feeds and share previews keep it)
+  assert.match(
+    html,
+    /<meta property="og:image" content="https:\/\/example.github.io\/img\/blog\/newer\/cover.png" \/>/
+  );
+  // a cover without WebP copies: size only
+  const plain = postPage(SHELL, post, {...SITE, cover: {...cover, srcSet: ""}});
+  assert.match(plain, /og:image:width" content="1470"/);
+  assert.doesNotMatch(plain, /as="image"/);
+  assert.deepEqual(coverPreloadTag(""), []);
+  // a post without a cover ignores the option
+  const older = readPosts(fixture()).find(p => p.slug === "older");
+  assert.doesNotMatch(postPage(SHELL, older, {...SITE, cover}), /as="image"/);
 });
 
 const DT_BODY =

@@ -221,6 +221,9 @@ $article-pad: 24px; // side padding of .mt-article (narrow screens)
 
   img {
     max-width: 100%;
+    // pictures carry width/height (plugins/rehype-picture.js): keep the
+    // aspect ratio when the column is narrower than the picture
+    height: auto;
     border: 1px solid $hairline-soft;
   }
 

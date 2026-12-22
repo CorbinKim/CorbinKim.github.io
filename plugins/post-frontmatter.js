@@ -9,6 +9,10 @@
 // remark-mdx-frontmatter reads it for the post module's `frontmatter` export:
 // the first YAML block found by remark-frontmatter, parsed with `yaml`.
 //
+// The module also exports `coverImage`: the cover's size and WebP copies
+// ({width, height, srcSet}, see tools/blog-images.js) when `images` is given
+// and the cover is a blog picture, else null.
+//
 // The module gets a virtual id ending in ".js" so the Markdown/MDX plugins
 // (which strip queries and look at the extension) never compile it as a post.
 import fs from "node:fs";
@@ -16,6 +20,7 @@ import remarkFrontmatter from "remark-frontmatter";
 import remarkParse from "remark-parse";
 import {unified} from "unified";
 import {parse as parseYaml} from "yaml";
+import {srcSet} from "../tools/blog-images.js";
 
 const QUERY = "?frontmatter";
 const PREFIX = "\0post-frontmatter:";
@@ -30,7 +35,24 @@ export function readFrontmatter(source) {
   return node ? parseYaml(node.value) : undefined;
 }
 
-export default function postFrontmatter() {
+/** Source of the virtual module for a post's text. */
+export async function frontmatterModule(source, {images} = {}) {
+  const data = readFrontmatter(source);
+  const info =
+    images && typeof data?.cover === "string"
+      ? await images.get(data.cover)
+      : null;
+  const coverImage = info
+    ? {width: info.width, height: info.height, srcSet: srcSet(info.variants)}
+    : null;
+  return (
+    `export default ${JSON.stringify(data ?? null)};\n` +
+    `export const coverImage = ${JSON.stringify(coverImage)};\n`
+  );
+}
+
+/** @param {{images?: ReturnType<import("../tools/blog-images.js").createBlogImages>}} o */
+export default function postFrontmatter({images} = {}) {
   return {
     name: "post-frontmatter",
     enforce: "pre",
@@ -48,8 +70,7 @@ export default function postFrontmatter() {
     load(id) {
       if (!id.startsWith(PREFIX)) return null;
       const file = id.slice(PREFIX.length, -SUFFIX.length);
-      const data = readFrontmatter(fs.readFileSync(file, "utf8"));
-      return `export default ${JSON.stringify(data ?? null)};`;
+      return frontmatterModule(fs.readFileSync(file, "utf8"), {images});
     },
     // `vite dev`: a saved post also refreshes its front matter module
     handleHotUpdate({file, modules, server}) {

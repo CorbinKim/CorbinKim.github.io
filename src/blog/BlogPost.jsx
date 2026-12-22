@@ -5,6 +5,7 @@ import "./Extras.scss";
 import {site} from "../data/site";
 import Comments from "./Comments";
 import NotFound from "./NotFound";
+import Picture, {ARTICLE_SIZES} from "./Picture";
 import {getPost} from "./postRegistry";
 
 function formatDate(iso) {
@@ -78,7 +79,14 @@ export default function BlogPost() {
 
         {post.cover && (
           <figure className="mt-article-cover">
-            <img src={post.cover} alt="" />
+            {/* usually the largest thing on screen: fetch it first */}
+            <Picture
+              src={post.cover}
+              image={post.coverImage}
+              sizes={ARTICLE_SIZES}
+              alt=""
+              fetchpriority="high"
+            />
           </figure>
         )}
 
