@@ -7,7 +7,9 @@ import path from "node:path";
 import {
   cleanRedirects,
   plainText,
+  postAssets,
   postPage,
+  preloadTags,
   readPosts,
   redirectPage,
   redirectPages,
@@ -318,4 +320,86 @@ test("redirectPages: a real post's address wins, the newer post keeps a conteste
   assert.equal(map.get("shared").slug, "newest");
   assert.equal(map.get("old-2").slug, "older");
   assert.equal(map.has("taken"), false);
+});
+
+test("postAssets: each post's body chunk and the KaTeX stylesheet", () => {
+  const bundle = {
+    "assets/index-a.js": {
+      type: "chunk",
+      fileName: "assets/index-a.js",
+      isEntry: true,
+      facadeModuleId: "/r/index.html",
+      imports: []
+    },
+    "assets/tsver-b.js": {
+      type: "chunk",
+      fileName: "assets/tsver-b.js",
+      isDynamicEntry: true,
+      facadeModuleId: "/r/src/blog/posts/tsver.md",
+      imports: ["assets/index-a.js", "assets/shared-c.js"]
+    },
+    "assets/hand-d.js": {
+      type: "chunk",
+      fileName: "assets/hand-d.js",
+      isDynamicEntry: true,
+      facadeModuleId: "C:\\r\\src\\blog\\posts\\hand.mdx",
+      imports: []
+    },
+    "assets/shared-c.js": {
+      type: "chunk",
+      fileName: "assets/shared-c.js",
+      facadeModuleId: null,
+      imports: []
+    },
+    "assets/editor-e.js": {
+      type: "chunk",
+      fileName: "assets/editor-e.js",
+      isDynamicEntry: true,
+      facadeModuleId: "/r/src/admin/editor.js",
+      imports: []
+    },
+    "assets/katex-f.css": {
+      type: "asset",
+      fileName: "assets/katex-f.css",
+      names: ["katex.css"],
+      originalFileNames: ["node_modules/katex/dist/katex.min.css"]
+    },
+    "assets/index-g.css": {
+      type: "asset",
+      fileName: "assets/index-g.css",
+      names: ["index.css"],
+      originalFileNames: []
+    }
+  };
+  const {bodyFiles, bodyCss} = postAssets(bundle, "/");
+  assert.deepEqual(Object.fromEntries(bodyFiles), {
+    tsver: ["/assets/tsver-b.js", "/assets/shared-c.js"],
+    hand: ["/assets/hand-d.js"]
+  });
+  assert.deepEqual(bodyCss, ["/assets/katex-f.css"]);
+});
+
+test("postPage: preload hints for the body chunk and stylesheet", () => {
+  const post = readPosts(fixture())[0];
+  const html = postPage(SHELL, post, {
+    ...SITE,
+    preload: ["/assets/newer-1.js", "/assets/katex-2.css", "/assets/newer-1.js"]
+  });
+  assert.equal(
+    (
+      html.match(
+        /<link rel="modulepreload" crossorigin href="\/assets\/newer-1.js" \/>/g
+      ) || []
+    ).length,
+    1
+  );
+  assert.match(
+    html,
+    /<link rel="preload" as="style" crossorigin href="\/assets\/katex-2.css" \/>/
+  );
+  // without the option: no hints (and nothing else changes)
+  assert.doesNotMatch(postPage(SHELL, post, SITE), /preload/);
+  assert.deepEqual(preloadTags(['/a".js']), [
+    '<link rel="modulepreload" crossorigin href="/a&quot;.js" />'
+  ]);
 });

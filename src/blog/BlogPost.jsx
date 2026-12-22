@@ -1,4 +1,4 @@
-import React, {useEffect} from "react";
+import React, {Suspense, useEffect} from "react";
 import {Link, useParams} from "react-router-dom";
 import "./Blog.scss";
 import "./Extras.scss";
@@ -83,7 +83,11 @@ export default function BlogPost() {
         )}
 
         <div className="mt-article-body">
-          <Component />
+          {/* the body is fetched on demand (see postRegistry.js); the
+              placeholder keeps the footer from jumping up meanwhile */}
+          <Suspense fallback={<div className="mt-article-loading" />}>
+            <Component />
+          </Suspense>
         </div>
       </article>
 

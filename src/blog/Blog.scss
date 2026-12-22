@@ -62,6 +62,11 @@ $article-pad: 24px; // side padding of .mt-article (narrow screens)
   }
 }
 
+// Placeholder while a post body is being fetched (BlogPost.jsx <Suspense>)
+.mt-article-loading {
+  min-height: 60vh;
+}
+
 // --- Article typography (Hydejack-inspired heading rhythm + reading feel) -
 .mt-article-body {
   font-family: $font;

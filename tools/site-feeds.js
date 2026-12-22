@@ -174,8 +174,25 @@ const HEAD_TAGS = [
   /<link\s+rel="canonical"[\s\S]*?\/>/g
 ];
 
-/** The built index.html with this post's metadata in <head>. */
-export function postPage(shell, post, {siteUrl, siteName, defaultImage}) {
+/** <link> hints that start fetching the files a post page needs before the
+ *  app asks for them (the post body chunk, KaTeX's stylesheet): `.js` files get
+ *  modulepreload, `.css` files a non-blocking preload. `crossorigin` matches
+ *  the requests Vite's loader makes, so the browser reuses these downloads. */
+export function preloadTags(files) {
+  return [...new Set(files || [])].map(file =>
+    file.endsWith(".css")
+      ? `<link rel="preload" as="style" crossorigin href="${esc(file)}" />`
+      : `<link rel="modulepreload" crossorigin href="${esc(file)}" />`
+  );
+}
+
+/** The built index.html with this post's metadata in <head>. `preload`: site
+ *  paths of the files this post's page will load (see preloadTags). */
+export function postPage(
+  shell,
+  post,
+  {siteUrl, siteName, defaultImage, preload = []}
+) {
   let html = shell;
   for (const re of HEAD_TAGS) html = html.replace(re, "");
   const url = postUrl(siteUrl, post.slug);
@@ -221,6 +238,7 @@ export function postPage(shell, post, {siteUrl, siteName, defaultImage}) {
     `<meta name="twitter:title" content="${esc(post.title)}" />`,
     `<meta name="twitter:description" content="${esc(desc)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
+    ...preloadTags(preload),
     // JSON cannot contain "</script>": "<" is escaped
     `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(
       /</g,
@@ -356,6 +374,35 @@ export function searchIndex(posts, maxText = 6000) {
   }));
 }
 
+// ---- post body chunks -------------------------------------------------------------
+const POST_MODULE = /[\\/]src[\\/]blog[\\/]posts[\\/]([^\\/]+)\.mdx?$/;
+
+/** From a Rollup/Vite bundle: each post's lazily loaded body chunk (with the
+ *  non-entry chunks it imports) and the KaTeX stylesheet that
+ *  src/blog/postRegistry.js loads next to every body. */
+export function postAssets(bundle, base = "/") {
+  const bodyFiles = new Map();
+  const bodyCss = [];
+  const url = file => base + file;
+  for (const item of Object.values(bundle)) {
+    if (item.type === "chunk" && item.isDynamicEntry) {
+      const m = POST_MODULE.exec(item.facadeModuleId || "");
+      if (!m) continue;
+      const shared = (item.imports || []).filter(f => !bundle[f]?.isEntry);
+      bodyFiles.set(m[1], [item.fileName, ...shared].map(url));
+    } else if (
+      item.type === "asset" &&
+      item.fileName.endsWith(".css") &&
+      [...(item.originalFileNames || []), ...(item.names || [])].some(n =>
+        /katex(\.min)?\.css$/.test(n)
+      )
+    ) {
+      bodyCss.push(url(item.fileName));
+    }
+  }
+  return {bodyFiles, bodyCss};
+}
+
 // ---- Vite plugin -----------------------------------------------------------------------------
 /** @param {{siteUrl: string, siteName: string, siteDescription: string,
  *           defaultImage?: string, postsDir?: string}} options */
@@ -368,12 +415,21 @@ export function siteFeeds(options) {
   } = options;
   let outDir = "";
   let root = "";
+  let base = "/";
+  // filled from the bundle: post slug -> its body chunk (+ shared chunks it
+  // imports), and the stylesheets loaded together with a body (KaTeX)
+  let bodyFiles = new Map();
+  let bodyCss = [];
   return {
     name: "site-feeds",
     apply: "build",
     configResolved(config) {
       root = config.root;
+      base = config.base || "/";
       outDir = path.resolve(config.root, config.build.outDir);
+    },
+    generateBundle(_, bundle) {
+      ({bodyFiles, bodyCss} = postAssets(bundle, base));
     },
     closeBundle() {
       const posts = readPosts(
@@ -389,7 +445,12 @@ export function siteFeeds(options) {
       for (const post of posts)
         out(
           `blog/${post.slug}/index.html`,
-          postPage(shell, post, {siteUrl, siteName, defaultImage})
+          postPage(shell, post, {
+            siteUrl,
+            siteName,
+            defaultImage,
+            preload: [...(bodyFiles.get(post.slug) || []), ...bodyCss]
+          })
         );
       const moved = redirectPages(posts);
       for (const [from, post] of moved)

@@ -8,6 +8,7 @@ import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import rehypeFigure from "./plugins/rehype-figure.js";
+import postFrontmatter from "./plugins/post-frontmatter.js";
 import remarkCallouts from "./plugins/remark-callouts.js";
 import {
   katexOptions,
@@ -58,6 +59,9 @@ export default defineConfig({
   plugins: [
     adminTrailingSlash(),
     adminCspMeta(adminPolicy()),
+    // `?frontmatter` imports: a post's front matter without its body, for the
+    // Writing list (src/blog/postRegistry.js)
+    postFrontmatter(),
     // per-post pages with share-preview tags, feed.xml, sitemap.xml, search index
     siteFeeds({
       siteUrl: site.url,

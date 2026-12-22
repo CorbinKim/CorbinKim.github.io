@@ -1,8 +1,14 @@
 // Auto-discovers every .md / .mdx file under ./posts (Vite's import.meta.glob,
 // resolved at build time — no manual index to maintain) and normalizes each
-// into { slug, Component, title, date, excerpt, tags }. Frontmatter is
-// lifted out by remark-mdx-frontmatter (see vite.config.js) and exposed as
-// the module's `frontmatter` named export.
+// into { slug, Component, title, date, excerpt, tags }.
+//
+// Only the front matter is part of the page's main JavaScript (read by
+// plugins/post-frontmatter.js, the same YAML remark-mdx-frontmatter exposes as
+// the post module's `frontmatter` export): the Writing list needs nothing
+// else. Each post body is its own chunk, fetched when the post is opened
+// (`Component` is a React.lazy component: render it inside <Suspense>), so
+// the home page does not grow with every post. KaTeX's stylesheet comes with
+// the body, since only posts show math.
 //
 // .md  = plain Markdown written by the /admin editor (no JSX / expressions)
 // .mdx = hand-written posts that need JSX
@@ -10,18 +16,28 @@
 // Files starting with "_" are never bundled (negative glob). Posts with
 // `draft: true` are hidden from the list and the /blog/:slug route in
 // production builds (shown under `vite dev`) — but note they ARE still
-// compiled into the JS bundle, so `draft` is not a privacy feature.
-const modules = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
+// compiled (into their own chunk), so `draft` is not a privacy feature.
+import {lazy} from "react";
+
+const frontmatters = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"], {
+  query: "?frontmatter",
+  import: "default",
   eager: true
 });
+const bodies = import.meta.glob(["./posts/*.{md,mdx}", "!./posts/_*"]);
 
-export const posts = Object.entries(modules)
-  .map(([path, mod]) => {
+const loadKatexCss = () => import("katex/dist/katex.min.css");
+
+export const posts = Object.entries(frontmatters)
+  .map(([path, frontmatter]) => {
     const slug = path.replace("./posts/", "").replace(/\.mdx?$/, "");
-    const fm = mod.frontmatter || {};
+    const fm = frontmatter || {};
+    const load = bodies[path];
     return {
       slug,
-      Component: mod.default,
+      Component: lazy(() =>
+        Promise.all([load(), loadKatexCss()]).then(([mod]) => mod)
+      ),
       title: fm.title || slug,
       date: fm.date || null,
       excerpt: fm.excerpt || "",
