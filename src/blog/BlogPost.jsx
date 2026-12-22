@@ -4,6 +4,7 @@ import "./Blog.scss";
 import "./Extras.scss";
 import {site} from "../data/site";
 import Comments from "./Comments";
+import NotFound from "./NotFound";
 import {getPost} from "./postRegistry";
 
 function formatDate(iso) {
@@ -35,22 +36,11 @@ export default function BlogPost() {
 
   if (!post) {
     return (
-      <main className="mt mt-blog">
-        <nav className="mt-nav">
-          <Link className="mt-wordmark" to="/">
-            {site.name}
-          </Link>
-          <Link className="mt-nav-back" to="/#writing">
-            ← Back
-          </Link>
-        </nav>
-        <section className="mt-section">
-          <h1 className="mt-h2">Post not found</h1>
-          <p className="mt-sub">
-            <Link to="/#writing">Back to Writing</Link>
-          </p>
-        </section>
-      </main>
+      <NotFound
+        title="Post not found"
+        linkTo="/#writing"
+        linkLabel="Back to Writing"
+      />
     );
   }
 
