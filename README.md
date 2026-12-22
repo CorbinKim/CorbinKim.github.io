@@ -192,6 +192,11 @@ cover: "/img/blog/my-post/cover.png" # optional
 is hidden from the list and the `/blog/:slug` route, but it is still compiled
 into the public bundle and visible in the public repo: it is not private.
 
+The build checks every post's front matter (`tools/check-posts.js`) and stops
+with the file name and what to write instead when `draft` is not a plain
+`true`/`false`, a date does not exist, values are nested, or a `.md` and a
+`.mdx` have the same name. The site that is online stays as it was.
+
 ### Developing the editor
 
 ```bash

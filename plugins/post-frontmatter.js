@@ -34,12 +34,23 @@ const SUFFIX = ".frontmatter.js";
 
 const parser = unified().use(remarkParse).use(remarkFrontmatter);
 
-/** Front matter of a post's source text (undefined when it has none). */
-export function readFrontmatter(source) {
-  const tree = parser.parse(String(source ?? ""));
-  const node = tree.children.find(child => child.type === "yaml");
-  return node ? parseYaml(node.value) : undefined;
+/** A post's source text as {data, body}: its front matter (undefined when it has
+ *  none) and the Markdown after it. The one reader for the pages, the feed, the
+ *  search index and the build's checks. Throws on broken YAML. */
+export function readPost(source) {
+  const text = String(source ?? "")
+    .replace(/^\ufeff/, "")
+    .replace(/\r\n?/g, "\n");
+  const node = parser.parse(text).children.find(child => child.type === "yaml");
+  if (!node) return {data: undefined, body: text};
+  return {
+    data: parseYaml(node.value),
+    body: text.slice(node.position.end.offset).replace(/^\n{1,2}/, "")
+  };
 }
+
+/** Front matter of a post's source text (undefined when it has none). */
+export const readFrontmatter = source => readPost(source).data;
 
 const mathParser = unified()
   .use(remarkParse)

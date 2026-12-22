@@ -15,9 +15,10 @@
 //   search-index.json        title / excerpt / tags / plain text, for the search
 //                            box in the Writing section
 //
-// The posts are read from src/blog/posts/*.md|mdx (frontmatter only needs the
-// subset src/admin/frontmatter.js understands). Drafts (`draft: true`) and files
-// starting with "_" are left out, exactly like the site does.
+// The posts are read from src/blog/posts/*.md|mdx (front matter as the pages read
+// it, plugins/post-frontmatter.js). Drafts (`draft: true`) and files
+// starting with "_" are left out, exactly like the site does. The build stops when
+// a post's front matter has a mistake (tools/check-posts.js).
 import fs from "node:fs";
 import path from "node:path";
 import rehypeKatex from "rehype-katex";
@@ -30,7 +31,7 @@ import {toString} from "mdast-util-to-string";
 import {unified} from "unified";
 import rehypeBodyHeadings from "../plugins/rehype-body-headings.js";
 import rehypeFigure from "../plugins/rehype-figure.js";
-import {hasMath} from "../plugins/post-frontmatter.js";
+import {hasMath, readPost} from "../plugins/post-frontmatter.js";
 import {ARTICLE_SIZES} from "../plugins/rehype-picture.js";
 import rehypeSafeUrls from "../plugins/rehype-safe-urls.js";
 import rehypeTableScroll from "../plugins/rehype-table-scroll.js";
@@ -40,10 +41,10 @@ import {
   wrapRawEnvironments
 } from "../plugins/math-env.js";
 import remarkCallouts from "../plugins/remark-callouts.js";
-import {parse} from "../src/admin/frontmatter.js";
 import {postMeta} from "../src/blog/postMeta.js";
 import {isPaperReview, pageTitle, shareTitle} from "../src/blog/postTitle.js";
 import {srcSet} from "./blog-images.js";
+import {assertPosts} from "./check-posts.js";
 import {homeJsonLd, personId} from "./structured-data.js";
 
 const slugOf = file => file.replace(/\.mdx?$/, "");
@@ -71,7 +72,9 @@ export function readPosts(dir) {
   for (const file of fs.readdirSync(dir).sort()) {
     if (!/\.mdx?$/.test(file) || file.startsWith("_")) continue;
     try {
-      const {data, body} = parse(fs.readFileSync(path.join(dir, file), "utf8"));
+      const {data, body} = readPost(
+        fs.readFileSync(path.join(dir, file), "utf8")
+      );
       const {draft, ...meta} = postMeta(data, slugOf(file));
       if (draft) continue;
       posts.push({
@@ -693,6 +696,8 @@ export function siteFeeds(options) {
   // imports), and the stylesheets loaded together with a body (KaTeX)
   let bodyFiles = new Map();
   let bodyCss = [];
+  const postsDir = () =>
+    path.resolve(root, options.postsDir || "src/blog/posts");
   return {
     name: "site-feeds",
     apply: "build",
@@ -701,13 +706,15 @@ export function siteFeeds(options) {
       base = config.base || "/";
       outDir = path.resolve(config.root, config.build.outDir);
     },
+    // front matter mistakes stop the build before anything is written
+    buildStart() {
+      assertPosts(postsDir());
+    },
     generateBundle(_, bundle) {
       ({bodyFiles, bodyCss} = postAssets(bundle, base));
     },
     async closeBundle() {
-      const posts = readPosts(
-        path.resolve(root, options.postsDir || "src/blog/posts")
-      );
+      const posts = readPosts(postsDir());
       const shellFile = path.join(outDir, "index.html");
       if (!fs.existsSync(shellFile)) return; // not the portfolio build
       const shell = fs.readFileSync(shellFile, "utf8");

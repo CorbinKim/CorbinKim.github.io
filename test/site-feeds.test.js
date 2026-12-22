@@ -68,6 +68,17 @@ test("readPosts: newest first, drafts / underscore / unparsable files left out",
   assert.equal(readPosts("/nonexistent/dir").length, 0);
 });
 
+test("readPosts: a post is not lost to an unusual character in its title", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "posts-"));
+  // U+2028 comes along when a title is pasted from a PDF
+  fs.writeFileSync(
+    path.join(dir, "p.md"),
+    '\ufeff---\r\ntitle: "A\u2028B"\r\n---\r\n\r\nBody\r\n'
+  );
+  const [post] = readPosts(dir);
+  assert.deepEqual([post.title, post.body], ["A\u2028B", "Body\n"]);
+});
+
 test("plainText: no markup, math value kept, mdx import lines dropped", () => {
   const posts = readPosts(fixture());
   assert.match(
