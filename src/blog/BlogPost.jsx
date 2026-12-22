@@ -7,6 +7,7 @@ import Comments from "./Comments";
 import NotFound from "./NotFound";
 import Picture, {ARTICLE_SIZES} from "./Picture";
 import {getPost} from "./postRegistry";
+import {pageTitle} from "./postTitle";
 
 function formatDate(iso) {
   if (!iso) return null;
@@ -47,12 +48,12 @@ export default function BlogPost() {
   const {slug} = useParams();
   const post = getPost(slug);
 
-  // tab title / history entry: the story's own title (the static page for this
-  // URL already carries it for crawlers, see tools/site-feeds.js)
+  // tab title / history entry: the same title as this URL's static page
+  // (tools/site-feeds.js)
   useEffect(() => {
     if (!post) return undefined;
     const before = document.title;
-    document.title = `${post.title} | ${site.name}`;
+    document.title = pageTitle(post, site.name);
     return () => {
       document.title = before;
     };

@@ -40,12 +40,13 @@ import {
 } from "../plugins/math-env.js";
 import remarkCallouts from "../plugins/remark-callouts.js";
 import {parse} from "../src/admin/frontmatter.js";
+import {isPaperReview, pageTitle, shareTitle} from "../src/blog/postTitle.js";
 import {srcSet} from "./blog-images.js";
 import {homeJsonLd, personId} from "./structured-data.js";
 
 const slugOf = file => file.replace(/\.mdx?$/, "");
 
-/** @returns {Array<{slug, ext, title, date, excerpt, tags, cover, body}>} newest first */
+/** @returns {Array<{slug, ext, title, date, excerpt, tags, cover, paperReview, body}>} newest first */
 // `redirect_from: [old-slug, ...]` in a post's front matter: earlier addresses of
 // the post (the editor adds the old one when a post's link is changed). Anything
 // that could not be a single path segment is ignored.
@@ -78,6 +79,7 @@ export function readPosts(dir) {
         excerpt: String(data.excerpt || ""),
         tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
         cover: typeof data.cover === "string" ? data.cover : "",
+        paperReview: isPaperReview(body),
         redirectFrom: cleanRedirects(data.redirect_from),
         body
       });
@@ -300,7 +302,8 @@ export function postPage(
   for (const re of HEAD_TAGS) html = html.replace(re, "");
   const url = postUrl(siteUrl, post.slug);
   const desc = description(post);
-  const title = `${post.title} | ${siteName}`;
+  const title = pageTitle(post, siteName);
+  const shared = shareTitle(post);
   const image = absolute(siteUrl, post.cover || defaultImage.src);
   // the default card's size and description are known; a cover's size is
   // known when the build measured it
@@ -358,7 +361,7 @@ export function postPage(
     `<meta property="og:type" content="article" />`,
     `<meta property="og:site_name" content="${esc(siteName)}" />`,
     `<meta property="og:url" content="${esc(url)}" />`,
-    `<meta property="og:title" content="${esc(post.title)}" />`,
+    `<meta property="og:title" content="${esc(shared)}" />`,
     `<meta property="og:description" content="${esc(desc)}" />`,
     `<meta property="og:image" content="${esc(image)}" />`,
     ...imageMeta,
@@ -374,7 +377,7 @@ export function postPage(
     ),
     // covers and the default card (1200x630) are both wide pictures
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${esc(post.title)}" />`,
+    `<meta name="twitter:title" content="${esc(shared)}" />`,
     `<meta name="twitter:description" content="${esc(desc)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
     ...(post.cover && cover ? coverPreloadTag(cover.srcSet) : []),
