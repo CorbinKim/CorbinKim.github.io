@@ -8,6 +8,7 @@ cover: "/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/s
 
 - Authors: Gürses et al.
 - Venue: IEEE Communications Magazine, 2025
+- Paper: [Digital Twins and Testbeds for Supporting AI Research with Autonomous Vehicle Networks](https://doi.org/10.1109/MCOM.001.2400222)
 
 # Introduction
 
@@ -19,9 +20,9 @@ A digital **twin (DT)** provides a virtual environment for this work. The author
 
 ## Approach of the paper
 
-The paper compares four environments for developing AI-aided AVNs: simulations, DTs, sandboxes, and physical testbeds (PTs). It then introduces the AERPAW platform and examines a case in which a UAV estimates the location of a ground vehicle from received signal strength. The case study asks how well methods developed in a virtual environment work with real measurements, and what changes when real-world data is used for calibration.![](app://api/attachments/218DF8D3-B4D7-4DFD-A2D7-E009EDD28EB5)
+The paper compares four environments for developing AI-aided AVNs: simulations, DTs, sandboxes, and physical testbeds (PTs). It then introduces the AERPAW platform and examines a case in which a UAV estimates the location of a ground vehicle from received signal strength. The case study asks how well methods developed in a virtual environment work with real measurements, and what changes when real-world data is used for calibration.
 
-![](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-dc932757.png)
+![Development cycle between a digital twin and the real world, with validation and DT tuning](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-dc932757.png)
 
 # Development Environments for Autonomous Vehicle Networks
 
@@ -38,9 +39,7 @@ The distinction between simulation and a DT matters here. A simulation uses simp
 
 A DT still depends on the accuracy of its emulated environment. The authors propose using PT measurements to tune models of the wireless channel, vehicle movement, and other conditions. The PT is valuable for final validation and data collection, but its operational demands make it less suitable for the many repeated experiments needed to train AI models.
 
-![](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-f71048dd.png)
-
-![](app://api/attachments/57124D57-A53C-4C95-B4F6-6EED93C6962A)
+![Interactions between simulation, digital twin, sandbox, and physical testbed in AERPAW](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-f71048dd.png)
 
 # Example Uses of AI with Digital Twins
 
@@ -48,9 +47,7 @@ The paper discusses several applications in which a DT could support joint devel
 
 The authors also discuss federated learning and over-the-air computation, beam prediction and tracking for mobile links, and the use of UAVs to extend network coverage. These are illustrative use cases; the paper's detailed experimental case concerns signal-source localization on AERPAW.
 
-![](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-fcde277f.png)
-
-![](app://api/attachments/E3D739E0-1210-47DF-BB3D-7F8E3621DF62)
+![Eight example applications of autonomous vehicle networks, from sensor data collection to UAV relays](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-fcde277f.png)
 
 # AERPAW: Connecting the Digital Twin to a Physical Testbed
 
@@ -83,11 +80,9 @@ When the methods developed without real-world calibration were tested outdoors, 
 
 The authors then used real-world logs from challenge teams to adjust the simulator and redevelop the methods. In the resulting third condition, the PF handled the RSSI offset better, Finger-CNN generalized better to the outside-area trial, and the reported localization errors fell. The case illustrates a practical role for the DT: physical measurement must feed back into the virtual environment before performance there can reliably guide real-world deployment.
 
-![](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-4874be91.png)
+![RSSI along the UAV trajectory in the digital and physical twins, and RSSI versus distance](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-4874be91.png)
 
-![](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-dac245c1.png)
-
-![](app://api/attachments/F41096DE-8DCF-4BA4-95BA-7287FE755893)
+![Bar chart of localization error for particle filter and Finger-CNN in three scenarios](/img/blog/digital-twins-and-testbeds-for-supporting-ai-research-with-a/image-dac245c1.png)
 
 # Conclusion and Future Work
 

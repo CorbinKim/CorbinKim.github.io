@@ -8,6 +8,7 @@ cover: "/img/blog/bringing-dapps-to-ocudu/unknown-1746f2dc.png"
 
 - Authors: Feraudo et al.
 - Venue: ACM WiNTECH'26
+- Paper: [Bringing dApps to OCUDU: An E3 Controller for Real-Time Open RAN Intelligence](https://doi.org/10.1145/3831662.3844165)
 
 # Introduction
 
@@ -21,7 +22,7 @@ dApps address this need by running alongside the RAN node and reacting within hu
 
 E3 had been implemented in OpenAirInterface and NVIDIA Aerial, but OCUDU lacked a comparable interface. Existing OCUDU-related instrumentation could expose RAN data with low latency, but did not provide a defined E3 interface for dApps.
 
-![](/img/blog/bringing-dapps-to-ocudu/image-1746f2dc.png)
+![E3Controller deployment: a sidecar in the RAN node links the OCUDU gNB to dApps over E3](/img/blog/bringing-dapps-to-ocudu/image-1746f2dc.png)
 
 ## Proposed approach
 
@@ -49,7 +50,7 @@ According to the authors, prior work addressed E3 dApps, real-time control, fron
 
 This section explains how data moves from an OCUDU gNB to a subscribed dApp. The design separates E3 processing from the gNB and uses different delivery methods for the two I/Q service models.
 
-![](/img/blog/bringing-dapps-to-ocudu/image-1888c0aa.png)
+![Data flow from the OCUDU gNB through jbpf shared memory and the E3Controller to a dApp](/img/blog/bringing-dapps-to-ocudu/image-1888c0aa.png)
 
 ## Sidecar Architecture
 
@@ -87,7 +88,7 @@ A native jbpf helper converts the resource grid from bf16 to the fp16 row format
 
 ## Subscriptions and Data Disribution
 
-![](/img/blog/bringing-dapps-to-ocudu/image-58f2feed.png)
+![Sequence diagram of a dApp subscription: subscribe, data path loop, and unsubscribe](/img/blog/bringing-dapps-to-ocudu/image-58f2feed.png)
 
 A subscription follows three phases: the controller loads the appropriate codelet and acknowledges the request; the codelet produces data that the controller sends as E3 Indications; and the controller unloads the codelet when the last subscriber unscribes.
 
@@ -109,13 +110,13 @@ These changes are conditionally compiled. According to the authors, disabling jb
 
 Authors evaluate E3Controller in an O-RAN 7.2x deployment with an OCUDU gNB, a commercial radio unit, and a Samsung S23 user device. The evaluation uses the L1 service model because it carries the highest sustained data rate among the service models supported by the controller.
 
-![](/img/blog/bringing-dapps-to-ocudu/image-70d648a4.png)
+![Evaluation testbed with a dApp, the E3Controller, OCUDU CU and DU, and a Foxconn radio unit](/img/blog/bringing-dapps-to-ocudu/image-70d648a4.png)
 
 The authors compare four configurations: official OCUDU; their OCUDU fork with the jbpf hooks excluded from the build; and the full E3Controller and spectrum-sensing dApp setup using either ASN.1 or JSON Indications. Next section examines throughput and resource use; the subsequent section examines latency.
 
 ## Throughput and Energy Cost
 
-![](/img/blog/bringing-dapps-to-ocudu/image-3546fef5.png)
+![CDFs of downlink and uplink UDP throughput with and without the E3Controller](/img/blog/bringing-dapps-to-ocudu/image-3546fef5.png)
 
 The authors generate UDP traffic with `iperf3` for 60 seconds per run, targeting **500 Mbps downlink** and **100 Mbps uplink**, and repeat each run five times. Across the four configurations, measured throughput is approximately **490 Mbps downlink** and **72 Mbps uplink**. The distributions are nearly identical, so the authors report no measurable throughput penalty from enabling the E3 data path under these test conditions.
 
@@ -123,9 +124,7 @@ The additional data path still uses computing resources. With E3Controller and t
 
 The measured **dynamic power** rises by a few watts in the downlink configurations, while the uplink difference is smaller. ASN.1 and JSON produce similar throughput, CPU occupancy, and dynamic power in this evaluation. Thus, the result is a trade-off: **L1 I/Q delivery did not measurably reduce network throughput in the reported experiment, but it occupied substantially more CPU capacity.**
 
-![](/img/blog/bringing-dapps-to-ocudu/image-050c1d95.png)
-
-![](app://api/attachments/07AA9166-48D7-4174-AB52-2A62B8C0B061)
+![Table of dynamic power and CPU use for each configuration at DL 500 Mbps and UL 100 Mbps](/img/blog/bringing-dapps-to-ocudu/image-050c1d95.png)
 
 ## E3Controller Latency
 
@@ -133,15 +132,15 @@ Authors measure the L1 service model's data path from the moment a jbpf hook fir
 
 Across downlink and uplink traffic with either ASN.1 or JSON encoding, the median latency is approximately **115-120 μs**, with an interquartile range of about **10 μs**. The reported latency changes little with traffic direction or encoding choice.
 
-![](/img/blog/bringing-dapps-to-ocudu/image-07e0e6d4.png)
+![Box plots of RAN-to-dApp latency for ASN.1 and JSON encodings in downlink and uplink](/img/blog/bringing-dapps-to-ocudu/image-07e0e6d4.png)
 
 To identify where the time is spent, the authors break the pipeline into stages. Resource-grid transfer and the shared-memory write dominate at approximately **69 μs**, because these stages convert and move I/Q payload. The publisher's E3AP encoding and transmission add about **24 μs**, while the dispatcher takes less than a microsecond.
 
-![](/img/blog/bringing-dapps-to-ocudu/image-d8ea2389.png)
+![Stacked bars of E3Controller L1 pipeline latency by stage for ASN.1 and JSON](/img/blog/bringing-dapps-to-ocudu/image-d8ea2389.png)
 
 JSON takes approximately **3.6 μs** to encode the service-model message, compared with **1.2 μs** for ASN.1. This difference is small relative to the full delivery path. The measured stages total about **106 μs**; the authors attribute the remaining difference from the end-to-end median to queueing in libE3.
 
-![](/img/blog/bringing-dapps-to-ocudu/image-fff281f7.png)
+![Box plots of E3SM encoding latency for ASN.1 and JSON in downlink and uplink](/img/blog/bringing-dapps-to-ocudu/image-fff281f7.png)
 
 # Conclusion and Future Work
 

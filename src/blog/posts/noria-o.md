@@ -8,6 +8,7 @@ cover: "/img/blog/noria-o/screenshot-2026-11-17-at-12-29-25-am-0f31d118.png"
 
 - Authors: Lionel Tailhardat et al.
 - Venue: ESWC 2024, The Semantic Web
+- Paper: [NORIA-O: An Ontology for Anomaly Detection and Incident Management in ICT Systems](https://doi.org/10.1007/978-3-031-60635-9_2)
 
 # 1. Research Problem
 
@@ -40,7 +41,7 @@ NORIA-O organizes its domain into four facets.
 
 For instance, an alarm raised by a switch belongs to the dynamic facet. The switch and its links belong to the structural facet; the affected service belongs to the functional facet; and the repair action belongs to the procedural facet. Reading these facets together provides a way to describe the context surrounding an incident. This is my interpretation of how the paper's four facets fit together.
 
-![](/img/blog/noria-o/image-d74b2e53.png)
+![ICT system state transition model linked to the procedural, structural, functional, and dynamic facets](/img/blog/noria-o/image-d74b2e53.png)
 
 ## 2.3 Formalization and Reuse
 
@@ -54,7 +55,7 @@ The ontology does not impose a single representation for every observation. The 
 
 This section introduces the ontology's principal classes and properties. I found it useful to read them as four connected groups: **resources and services, event records, incident-management records, and responsible agents.**
 
-![](/img/blog/noria-o/image-d336d21a.png)
+![Overview diagram of the main NORIA-O classes and properties, grouped by facet](/img/blog/noria-o/image-d336d21a.png)
 
 ## 3.1 Resources, Network Connections, and Applications
 
@@ -102,7 +103,7 @@ The root-cause question illustrates the second category. NORIA-O can represent a
 
 The paper illustrates the model with a fictitious failure of an **access switch**. The failure affects redundancy for resources supporting a critical application. A technician identifies the problem through an inferred alert, traces it to the faulty equipment, performs a corrective action, and records the cause and repair in a trouble ticket. The full scenario, including additional resource, organization, and root-cause details, is represented with **660 RDF triples**.
 
-![](/img/blog/noria-o/image-8f23a2c4.png)
+![NORIA-O instance graph of an access switch fault, its event records, and its trouble ticket](/img/blog/noria-o/image-8f23a2c4.png)
 
 The authors use this example to demonstrate data integration, queries across the model's facets, and navigation through the graph around an incident. They describe how a SPARQL graph pattern could derive an alert about lost redundancy and how queries could identify nearby network elements or the teams involved in resolving the incident. Event-pattern classification and root-cause analysis are discussed as tasks that can combine NORIA-O with complementary ontologies, rule engines, or graph embeddings.
 
