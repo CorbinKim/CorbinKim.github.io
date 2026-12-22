@@ -50,6 +50,7 @@ import {blockPlugins, calloutSchema, toggleSchema} from "./blocks.js";
 import {footnotePlugin, insertFootnote} from "./footnotes.js";
 import {mathEnvironments} from "./mathenv.js";
 import {imageBlockWithAlt} from "./imageblock.js";
+import {nameFields, nameParts} from "./names.js";
 import {pictureResize} from "./imageresize.js";
 import {editorStyle, joinImageSrc, splitImageSrc} from "./imageopts.js";
 import {katexOptions} from "../../plugins/math-env.js";
@@ -184,6 +185,9 @@ export function buildCrepe({
     )
   );
 
+  // names for screen readers (names.js)
+  crepe.editor.config(nameParts);
+
   // pictures keep their alt text (imageblock.js)
   crepe.editor.use(imageBlockWithAlt);
 
@@ -253,6 +257,7 @@ export async function createEditor(options) {
   const {root} = options;
   const {crepe, selectionListeners} = buildCrepe(options);
   await crepe.create();
+  const stopNaming = nameFields(root);
 
   const run = fn => crepe.editor.action(fn);
   const enclosing = ($pos, type) => {
@@ -540,6 +545,9 @@ export async function createEditor(options) {
     },
 
     focus: () => root.querySelector(".ProseMirror")?.focus(),
-    destroy: () => crepe.destroy()
+    destroy: () => {
+      stopNaming();
+      return crepe.destroy();
+    }
   };
 }

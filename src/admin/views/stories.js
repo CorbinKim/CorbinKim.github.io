@@ -161,6 +161,7 @@ export function storiesView(ctx) {
               {
                 class: "btn btn-quiet",
                 type: "button",
+                "aria-label": `Discard ${d.title || "Untitled story"}`,
                 onclick: async () => {
                   const also = ctx.sync ? " (and its synced copy)" : "";
                   if (
@@ -214,6 +215,7 @@ export function storiesView(ctx) {
               {
                 class: "btn btn-quiet",
                 type: "button",
+                "aria-label": `Discard ${r.title || "Untitled story"}`,
                 onclick: async () => {
                   if (
                     !confirm(
@@ -387,7 +389,8 @@ export function storiesView(ctx) {
                     class: "btn btn-quiet",
                     href: `${SITE_URL}/blog/${encodeURIComponent(p.slug)}`,
                     target: "_blank",
-                    rel: "noopener noreferrer"
+                    rel: "noopener noreferrer",
+                    "aria-label": `View ${p.title} (new tab)`
                   },
                   "View ↗"
                 ),
@@ -449,7 +452,7 @@ export function storiesView(ctx) {
       left: brandLink(),
       right: [
         ctx.user?.login
-          ? h("span", {class: "mono muted"}, ctx.user.login)
+          ? h("span", {class: "mono muted bar-login"}, ctx.user.login)
           : null,
         h(
           "button",

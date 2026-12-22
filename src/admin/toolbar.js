@@ -151,7 +151,9 @@ export function createToolbar({insertImages}) {
     if (key) pressable.set(key, btn);
     return btn;
   }
-  const glyph = (text, style) => h("span", {class: "tb-glyph", style}, text);
+  // letters that work as icons: drawn by CSS, so they are not part of the name
+  const glyph = (text, style) =>
+    h("span", {class: "tb-glyph", style, dataset: {glyph: text}});
 
   // ---- heading select -----------------------------------------------------------
   const headingSelect = h(
@@ -177,7 +179,7 @@ export function createToolbar({insertImages}) {
   const ROWS = 6;
   const pickerLabel = h("div", {class: "tb-picker-label"}, "Choose a size");
   const cells = [];
-  const grid = h("div", {class: "tb-grid", role: "grid"});
+  const grid = h("div", {class: "tb-grid"});
   function highlight(rows, cols) {
     for (const c of cells)
       c.el.classList.toggle("is-on", c.r <= rows && c.c <= cols);
@@ -492,7 +494,7 @@ export function createToolbar({insertImages}) {
       key: "toggle",
       title:
         "Collapsible block: the paragraph becomes the title, the rest hides",
-      label: "Insert a collapsible block",
+      label: "Toggle: insert a collapsible block",
       className: "tb-wide",
       content: [icon(ICONS.toggle), h("span", null, "Toggle")],
       run: act(c => c.toggle())

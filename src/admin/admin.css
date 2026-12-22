@@ -12,7 +12,6 @@
   --ink: #1c1e21;
   --slate: #4b4c4f;
   --steel: #5d6c7b;
-  --stone: #8595a4;
   --hairline: #ced0d4;
   --hairline-soft: #dee3e9;
   --danger: #b3261e;
@@ -588,7 +587,53 @@ textarea.source:focus {
 
 @media (max-width: 640px) {
   .bar {
+    flex-wrap: wrap;
+    gap: 4px 6px;
     padding: 8px 14px;
+  }
+  .bar .btn {
+    padding: 7px 9px;
+    white-space: nowrap;
+  }
+  .bar .btn-primary {
+    padding: 7px 13px;
+  }
+  .bar-actions {
+    gap: 2px;
+  }
+  .bar-back,
+  .bar-brand {
+    padding: 8px 0;
+    white-space: nowrap;
+  }
+  .bar-login {
+    display: none;
+  }
+  /* the arrow alone: the actions need the width */
+  .bar-back span {
+    display: none;
+  }
+  .bar-back {
+    min-width: 32px;
+    font-size: 18px;
+  }
+  /* the preview covers the editor, so there is no mode to change */
+  .write.has-preview .btn-mode {
+    display: none;
+  }
+  /* a list entry: the text on its own line, the actions below it */
+  .row {
+    flex-wrap: wrap;
+    gap: 6px 4px;
+  }
+  .row-main {
+    flex: 1 0 100%;
+  }
+  .row > .btn {
+    padding: 7px 10px;
+  }
+  .row > .row-main + .btn {
+    margin-left: -10px;
   }
   .page {
     padding: 32px 16px 120px;
@@ -599,6 +644,8 @@ textarea.source:focus {
     display: none;
   }
   .bar-status.is-warn {
+    order: 3;
+    flex-basis: 100%;
     white-space: normal;
     font-size: 11.5px;
     line-height: 1.3;
@@ -610,6 +657,7 @@ textarea.source:focus {
   .input,
   .meta .input,
   .tags input,
+  .tb-alt,
   textarea.source {
     font-size: 16px;
   }
@@ -635,8 +683,8 @@ textarea.source:focus {
   display: flex;
   flex-direction: column;
   position: sticky;
-  top: 56px;
-  height: calc(100vh - 56px);
+  top: var(--bar-height, 56px);
+  height: calc(100vh - var(--bar-height, 56px));
   border-left: 1px solid var(--hairline-soft);
   background: var(--canvas);
 }
@@ -667,7 +715,7 @@ textarea.source:focus {
   margin-left: auto;
   font-family: var(--admin-mono);
   font-size: 11.5px;
-  color: var(--stone);
+  color: var(--steel);
 }
 .preview-host {
   flex: 1;
@@ -687,7 +735,7 @@ textarea.source:focus {
   }
   .write.has-preview .preview-pane {
     position: fixed;
-    top: 56px;
+    top: var(--bar-height, 56px);
     left: 0;
     right: 0;
     bottom: 0;
@@ -703,7 +751,7 @@ textarea.source:focus {
 /* ---- formatting toolbar ------------------------------------------------------- */
 .toolbar {
   position: sticky;
-  top: 56px;
+  top: var(--bar-height, 56px);
   z-index: 12;
   display: flex;
   flex-wrap: wrap; /* all buttons stay visible; the table picker is not clipped */
@@ -768,6 +816,9 @@ textarea.source:focus {
 .tb-glyph {
   font-size: 15px;
   line-height: 1;
+}
+.tb-glyph::before {
+  content: attr(data-glyph);
 }
 .tb-sep {
   flex: none;
@@ -861,6 +912,31 @@ textarea.source:focus {
   outline: 2px solid var(--navy);
   outline-offset: -1px;
 }
+@media (max-width: 700px) {
+  /* the toolbar scrolls away, the controls of the selected picture stay */
+  .tb-picture {
+    position: fixed;
+    z-index: 12;
+    top: var(--bar-height, 56px);
+    left: 0;
+    right: 0;
+    padding: 8px 14px;
+    background: var(--canvas);
+    border-bottom: 1px solid var(--hairline-soft);
+  }
+  .tb-picture .tb-sep,
+  .tb-picture .tb-hint {
+    display: none;
+  }
+  .tb-alt-field {
+    flex: 1 0 100%;
+    margin: 0 0 4px;
+  }
+  .tb-alt {
+    flex: 1;
+  }
+}
+
 /* callout kind menu (reuses the table picker's popover box) */
 .tb-menu {
   display: grid;

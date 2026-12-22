@@ -197,17 +197,24 @@ export async function writeView(ctx, id) {
   const hiddenInput = h("input", {
     type: "checkbox",
     id: "story-hidden",
-    class: "hide-box"
+    class: "hide-box",
+    // the explanation inside the <label> is a description, not the name
+    "aria-labelledby": "story-hidden-label",
+    "aria-describedby": "story-hidden-help"
   });
   hiddenInput.checked = isHidden(draft);
   const hideSwitch = h(
     "label",
     {class: "hide-switch", for: "story-hidden"},
     hiddenInput,
-    h("span", {class: "hide-label"}, "Hide from the site"),
     h(
       "span",
-      {class: "hide-help"},
+      {class: "hide-label", id: "story-hidden-label"},
+      "Hide from the site"
+    ),
+    h(
+      "span",
+      {class: "hide-help", id: "story-hidden-help"},
       "Not listed and no page of its own. The text still sits in the public GitHub repository, so this is not a privacy setting."
     )
   );
@@ -264,7 +271,12 @@ export async function writeView(ctx, id) {
         {class: "cover-actions"},
         h(
           "button",
-          {class: "btn", type: "button", onclick: () => coverFile.click()},
+          {
+            class: "btn",
+            type: "button",
+            "aria-label": "Replace the cover image",
+            onclick: () => coverFile.click()
+          },
           "Replace"
         ),
         h(
@@ -272,6 +284,7 @@ export async function writeView(ctx, id) {
           {
             class: "btn",
             type: "button",
+            "aria-label": "Remove the cover image",
             onclick: () => {
               draft.cover = "";
               paintCover();
@@ -346,7 +359,7 @@ export async function writeView(ctx, id) {
       : "Markdown mode has no toolbar. Press “Visual editor” (top right) to add pictures, tables and more with buttons."
   );
   const modeBtn = h("button", {
-    class: "btn btn-quiet",
+    class: "btn btn-quiet btn-mode",
     type: "button",
     onclick: () => setMode(mode === "source" ? "wysiwyg" : "source")
   });
@@ -1083,7 +1096,12 @@ export async function writeView(ctx, id) {
     "div",
     {class: "write"},
     topBar({
-      left: h("a", {class: "bar-back", href: "#/"}, "← Stories"),
+      left: h(
+        "a",
+        {class: "bar-back", href: "#/", "aria-label": "Stories"},
+        "← ",
+        h("span", null, "Stories")
+      ),
       status,
       right: [previewBtn, modeBtn, publishBtn, menu]
     }),
@@ -1116,6 +1134,13 @@ export async function writeView(ctx, id) {
     )
   );
 
+  // the bar grows when a warning needs a line of its own (phones)
+  const bar = el.querySelector(".bar");
+  const barSize = new ResizeObserver(() =>
+    el.style.setProperty("--bar-height", `${bar.offsetHeight}px`)
+  );
+  barSize.observe(bar);
+
   paintCover();
   applyMode();
   setPreview(previewOn);
@@ -1147,6 +1172,7 @@ export async function writeView(ctx, id) {
       window.removeEventListener("scroll", onScroll);
       wide.removeEventListener?.("change", paintPreviewButton);
       clearTimeout(previewTimer);
+      barSize.disconnect();
       toolbar.destroy();
       preview?.destroy();
       document.fonts?.removeEventListener?.("loadingdone", fitAll);
